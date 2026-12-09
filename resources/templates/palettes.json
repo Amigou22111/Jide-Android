@@ -1,0 +1,14 @@
+{
+  "schema": 1,
+  "name": "Jide Built-in Style Templates",
+  "type": "selection-palette",
+  "templates": [
+    {"id":"cosmos","name":"COSMOS","description":"Violet and cyan space palette","primary":[112,82,220],"secondary":[55,190,255],"glow":[155,110,255],"glow_opacity":190},
+    {"id":"annihilated","name":"ANNIHILATED","description":"Red and orange high-contrast palette","primary":[225,70,100],"secondary":[255,145,65],"glow":[255,65,110],"glow_opacity":210},
+    {"id":"nine-circles","name":"NINE CIRCLES","description":"Neon pink palette","primary":[255,55,190],"secondary":[255,125,225],"glow":[255,35,175],"glow_opacity":230},
+    {"id":"antarctic","name":"ANTARCTIC","description":"Ice blue and white palette","primary":[95,205,255],"secondary":[190,245,255],"glow":[70,170,255],"glow_opacity":200},
+    {"id":"tech","name":"TECH","description":"Mint and electric blue palette","primary":[70,230,190],"secondary":[90,150,255],"glow":[50,255,205],"glow_opacity":190},
+    {"id":"nebula","name":"NEBULA","description":"Purple and magenta palette","primary":[150,75,235],"secondary":[245,90,210],"glow":[180,65,255],"glow_opacity":205},
+    {"id":"solar","name":"SOLAR","description":"Gold and orange palette","primary":[255,185,55],"secondary":[255,105,45],"glow":[255,165,55],"glow_opacity":210}
+  ]
+}

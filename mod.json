@@ -6,9 +6,9 @@
   },
   "id": "jide.decoration",
   "name": "Jide",
-  "version": "0.7.0",
+  "version": "1.0.0",
   "developer": "Amigou22111",
-  "description": "Jide Decoration Studio: offline procedural decoration, native camera cues, shader ripple effects, live style previews and local key activation for Geometry Dash.",
+  "description": "Jide 1.0 Decoration Studio: animated editor UI, draggable floating control, tabbed generation tools, live preview with cancel/apply, style presets, ambience, palettes, camera cues and water-themed effects.",
   "tags": [
     "editor",
     "offline",

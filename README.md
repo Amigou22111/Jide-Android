@@ -1,18 +1,18 @@
 # Jide
 
-Geometry Dash Geode editor mod prototype.
+Geometry Dash Geode editor styling mod for Android.
 
-## Included palettes
+## Styles
 - Cosmos
 - Annihilated
 - Nine Circles
 - Antarctic
 - Tech
 
-## Current prototype
-Adds a JIDE button in the editor. Pressing it applies the current palette color to selected objects, then advances to the next palette.
+## Editor controls
+The JIDE panel appears in the editor. Use the left/right arrows to choose a style, then press APPLY to style the currently selected objects. The style alternates its two main colors across the selection and assigns a glow color/opacity.
 
-This first commit is a color-palette prototype, not the finished decoration-template system. It does not yet create decorative object groups, offer a palette picker, or implement preview/undo.
+The mod changes the selected existing objects; it does not replace their object IDs or intentionally alter their positions or hitboxes. Decorative prefab placement and custom template importing are not included yet.
 
-## Android build
-GitHub Actions builds Android32 and Android64 packages on push or manual dispatch. Download the .geode artifact from the completed workflow run.
+## Android builds
+GitHub Actions builds Android32 and Android64 packages for each push. Download the matching artifact from the latest successful workflow run.

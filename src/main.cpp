@@ -1,273 +1,282 @@
 #include <Geode/Geode.hpp>
 #include <Geode/modify/EditorUI.hpp>
+#include <Geode/binding/LevelEditorLayer.hpp>
+#include <Geode/binding/GameObject.hpp>
+#include <Geode/binding/UndoObject.hpp>
+#include <algorithm>
+#include <cmath>
+#include <string>
+#include <vector>
 
 using namespace geode::prelude;
 
 namespace {
 struct JideStyle {
     char const* name;
-    char const* mood;
-    ccColor3B primary;
-    ccColor3B secondary;
-    ccColor3B glow;
-    GLubyte glowOpacity;
+    char const* family;
+    char const* description;
+    ccColor3B main;
+    ccColor3B detail;
+    ccColor3B accent;
+    int motif; // 0 orbital, 1 angular, 2 organic, 3 grid, 4 crystalline, 5 minimal
 };
 
-// Each preset has its own palette identity. The set is inspired by the
-// contrasting, detailed colour language of classic 1.9-era GD levels.
-constexpr JideStyle styles[] = {
-    {"BLOODBATH", "Crimson / ember / charcoal", {116, 12, 27}, {238, 62, 48}, {255, 91, 38}, 225},
-    {"CATACLYSM", "Burnt copper / ash / gold", {105, 47, 24}, {218, 112, 42}, {255, 176, 76}, 205},
-    {"SONIC WAVE", "Deep navy / electric cyan", {10, 34, 78}, {22, 185, 225}, {55, 225, 255}, 225},
-    {"ACROPOLIS", "Wine red / antique gold", {83, 24, 49}, {205, 145, 66}, {255, 204, 112}, 195},
-    {"POLTERGEIST", "Violet / spectral lilac", {49, 32, 91}, {164, 130, 224}, {211, 190, 255}, 210},
-    {"AFTERMATH", "Rust / sandstone / smoke", {91, 48, 34}, {194, 123, 82}, {235, 183, 128}, 190},
-    {"NINE CIRCLES", "Hot pink / ultraviolet", {105, 19, 105}, {245, 58, 191}, {255, 111, 223}, 230},
-    {"WINDY LANDSCAPE", "Sage / sky / warm stone", {63, 106, 88}, {142, 194, 174}, {205, 236, 210}, 175},
-    {"ARTIFICIAL ASCENT", "Pearl / ice / muted gold", {93, 107, 116}, {204, 211, 198}, {255, 225, 160}, 185},
-    {"SUPERSONIC", "Acid lime / graphite", {75, 107, 28}, {184, 225, 68}, {218, 255, 96}, 205},
-    {"FUTURE FUNK", "Lavender / coral / cream", {116, 83, 151}, {237, 142, 157}, {255, 205, 178}, 190},
-    {"BLACK BLIZZARD", "Obsidian / silver / cold blue", {30, 37, 53}, {145, 169, 190}, {193, 225, 255}, 215},
-    {"AQUAMARINE", "Ocean teal / sea glass", {18, 102, 105}, {82, 205, 181}, {163, 255, 224}, 205},
-    {"AURORA", "Pine / emerald / polar light", {24, 76, 67}, {66, 185, 139}, {156, 239, 195}, 195},
-    {"SAKUPEN HELL", "Plum / scarlet / pale flame", {75, 22, 57}, {190, 49, 77}, {255, 137, 108}, 220},
-    {"GLACIER", "Glacial blue / frost", {44, 104, 139}, {137, 211, 226}, {215, 250, 255}, 200}
+constexpr JideStyle STYLES[] = {
+    {"COSMOS", "ATMOSPHERIC", "Orbital rings, distant particles and soft light", {34, 39, 93}, {91, 104, 196}, {164, 184, 255}, 0},
+    {"VOIDLINE", "DARK / MINIMAL", "Thin framing, broken lines and sparse accents", {25, 29, 42}, {88, 98, 119}, {183, 199, 222}, 5},
+    {"CIRCUIT", "TECH / MECHANICAL", "Layered rails, nodes and precise geometry", {20, 66, 75}, {44, 153, 166}, {121, 239, 222}, 3},
+    {"FRACTURE", "ANGULAR / CONTRAST", "Sharp shards, offset edges and hard highlights", {83, 29, 62}, {186, 55, 107}, {255, 142, 183}, 1},
+    {"AURORA", "SOFT / LUMINOUS", "Flowing accents and scattered light points", {25, 76, 69}, {70, 165, 133}, {165, 255, 214}, 2},
+    {"GLACIER", "CRYSTALLINE", "Cold facets, clean outlines and icy highlights", {31, 76, 112}, {89, 160, 205}, {190, 239, 255}, 4},
+    {"AQUAMARINE", "OCEANIC", "Layered sea-glass details and flowing light", {18, 83, 91}, {42, 163, 159}, {143, 244, 224}, 2},
+    {"EMBER", "WARM / TEXTURED", "Dense accents, sparks and warm edge lighting", {91, 43, 29}, {187, 87, 47}, {255, 185, 105}, 1},
+    {"MONOLITH", "ARCHITECTURAL", "Heavy framing, repeated panels and hard corners", {48, 53, 61}, {118, 128, 139}, {216, 225, 232}, 3},
+    {"HALO", "CELESTIAL", "Circular motifs, halos and balanced spacing", {72, 49, 104}, {151, 110, 198}, {229, 203, 255}, 0}
 };
-constexpr size_t styleCount = sizeof(styles) / sizeof(styles[0]);
-size_t currentStyle = 0;
+constexpr size_t STYLE_COUNT = sizeof(STYLES) / sizeof(STYLES[0]);
+size_t g_style = 0;
 
-CCLabelBMFont* makeLabel(char const* value, float scale, ccColor3B color) {
-    auto out = CCLabelBMFont::create(value, "bigFont.fnt");
-    if (out) {
-        out->setScale(scale);
-        out->setColor(color);
+std::string num(float v) {
+    auto s = fmt::format("{:.2f}", v);
+    while (s.size() && s.back() == '0') s.pop_back();
+    if (s.size() && s.back() == '.') s.pop_back();
+    return s == "-0" ? "0" : s;
+}
+struct Deco {
+    int id;
+    float x, y, rot, sx, sy;
+    int z;
+};
+void push(std::vector<Deco>& out, int id, float x, float y, float rot=0.f, float sx=1.f, float sy=1.f, int z=0) {
+    out.push_back({id,x,y,rot,sx,sy,z});
+}
+std::string serialize(std::vector<Deco> const& items) {
+    std::string s;
+    for (auto const& d : items) {
+        s += fmt::format("1,{},2,{},3,{},6,{},24,{},128,{},129,{};",
+            d.id, num(d.x), num(d.y), num(d.rot), d.z, num(d.sx), num(d.sy));
+    }
+    return s;
+}
+
+// Each family has a different construction grammar; this is geometry placement,
+// not a palette-only tint operation.
+std::vector<Deco> buildDecoration(CCArray* selected, JideStyle const& st) {
+    std::vector<Deco> out;
+    if (!selected) return out;
+    unsigned index = 0;
+    for (auto raw : CCArrayExt<GameObject*>(selected)) {
+        if (!raw || raw->m_isTrigger || raw->m_isDecoration || raw->m_isDecoration2 || raw->m_isNoTouch) continue;
+        auto p = raw->getPosition();
+        auto rect = raw->getObjectRect();
+        float w = std::max(30.f, rect.size.width);
+        float h = std::max(30.f, rect.size.height);
+        float left = p.x - w * .5f, right = p.x + w * .5f;
+        float bottom = p.y - h * .5f, top = p.y + h * .5f;
+        float cx = p.x, cy = p.y;
+        float unit = std::clamp(std::min(w,h) / 30.f, .75f, 4.f);
+        int phase = static_cast<int>(index % 4);
+
+        // A restrained base frame is shared by all styles.
+        push(out, 1753, cx, top + 5.f, 0.f, std::max(1.f,w/30.f), .8f, 1);
+        push(out, 1753, cx, bottom - 5.f, 0.f, std::max(1.f,w/30.f), .8f, 1);
+
+        switch (st.motif) {
+            case 0: // orbital / celestial
+                push(out, 1887, left-7.f, top+7.f, 0, .8f, .8f, 2);
+                push(out, 1887, right+7.f, bottom-7.f, 0, .65f, .65f, 2);
+                push(out, 1764, cx + (phase%2 ? 17.f : -17.f), top+20.f, 0, .8f, .8f, 2);
+                push(out, 1765, cx, bottom-18.f, 45.f, .75f, .75f, 2);
+                break;
+            case 1: // fractured / angular
+                push(out, 1766, left-8.f, top+7.f, 35.f + phase*12.f, 1.1f, 1.1f, 2);
+                push(out, 1766, right+8.f, bottom-7.f, 215.f + phase*9.f, .85f, .85f, 2);
+                push(out, 1754, cx, top+9.f, 0, std::max(1.f,w/38.f), .7f, 2);
+                push(out, 1767, cx + (phase-1.5f)*8.f, bottom-16.f, 45.f, .65f, 1.2f, 2);
+                break;
+            case 2: // organic / flowing
+                push(out, 1888, left-10.f, cy+5.f, 0, .55f, .55f, 2);
+                push(out, 1887, right+10.f, cy-5.f, 0, .45f, .45f, 2);
+                push(out, 1764, cx-14.f, top+15.f, 0, .7f, .7f, 2);
+                push(out, 1764, cx+16.f, bottom-14.f, 0, .55f, .55f, 2);
+                break;
+            case 3: // circuit / grid
+                push(out, 1767, left-9.f, top+8.f, 0, .65f, .65f, 2);
+                push(out, 1767, right+9.f, bottom-8.f, 0, .65f, .65f, 2);
+                push(out, 1765, left-9.f, bottom+9.f, 0, .75f, .75f, 2);
+                push(out, 1765, right+9.f, top-9.f, 0, .75f, .75f, 2);
+                push(out, 1754, cx, top+5.f, 0, std::max(1.f,w/32.f), .65f, 2);
+                break;
+            case 4: // crystalline
+                push(out, 1766, left-8.f, top+8.f, 0, 1.2f, 1.2f, 2);
+                push(out, 1766, right+8.f, top+8.f, 90.f, .8f, 1.1f, 2);
+                push(out, 1766, right+8.f, bottom-8.f, 180.f, 1.1f, .8f, 2);
+                push(out, 1766, left-8.f, bottom-8.f, 270.f, .8f, 1.1f, 2);
+                push(out, 1887, cx, top+15.f, 0, .5f, .5f, 2);
+                break;
+            default: // minimal / architectural
+                push(out, 1754, cx, top+7.f, 0, std::max(1.f,w/30.f), .55f, 2);
+                push(out, 1754, cx, bottom-7.f, 0, std::max(1.f,w/30.f), .55f, 2);
+                push(out, 1767, left-8.f, cy, 0, .45f, 1.4f, 2);
+                push(out, 1767, right+8.f, cy, 0, .45f, 1.4f, 2);
+                break;
+        }
+
+        // Multi-layer glow pieces scale with the selected object's footprint.
+        if (st.motif == 0 || st.motif == 2 || st.motif == 4) {
+            push(out, 1011, cx, top+3.f, 0, std::max(1.f,w/45.f), .7f, -1);
+        }
+        ++index;
+        if (out.size() > 900) break;
     }
     return out;
 }
 
-CCNode* makeEclipseIcon() {
-    auto root = CCNode::create();
-    if (!root) return nullptr;
-    root->setContentSize({42.f, 42.f});
-    auto art = CCDrawNode::create();
-    if (!art) return root;
-    art->drawDot({21.f, 21.f}, 18.f, {0.12f, 0.72f, 0.72f, 1.f});
-    art->drawDot({28.f, 26.f}, 15.f, {0.035f, 0.055f, 0.095f, 1.f});
-    art->drawDot({10.f, 10.f}, 2.2f, {0.55f, 0.95f, 0.9f, 1.f});
-    root->addChild(art);
-    return root;
+CCLabelBMFont* label(char const* text, float scale, ccColor3B color) {
+    auto l = CCLabelBMFont::create(text, "bigFont.fnt");
+    if (l) { l->setScale(scale); l->setColor(color); }
+    return l;
 }
-
-void addText(CCNode* parent, char const* value, float x, float y, float scale, ccColor3B color) {
-    if (!parent) return;
-    auto text = makeLabel(value, scale, color);
-    if (!text) return;
-    text->setPosition({x, y});
-    parent->addChild(text);
-}
-
-void addSwatch(CCNode* parent, ccColor3B color, float x, float y) {
-    if (!parent) return;
-    auto dots = CCDrawNode::create();
-    if (!dots) return;
-    dots->drawDot({0.f, 0.f}, 6.f, {
-        color.r / 255.f, color.g / 255.f, color.b / 255.f, 1.f
-    });
-    dots->setPosition({x, y});
-    parent->addChild(dots, 5);
+void addText(CCNode* n, char const* s, float x, float y, float scale, ccColor3B c) {
+    if (auto l=label(s,scale,c)) { l->setAnchorPoint({0.f,.5f}); l->setPosition({x,y}); n->addChild(l); }
 }
 }
 
 class $modify(JideEditorUI, EditorUI) {
     struct Fields {
         CCLayerColor* panel = nullptr;
-        CCLabelBMFont* name = nullptr;
-        CCLabelBMFont* mood = nullptr;
         CCMenu* controls = nullptr;
-        CCMenuItemSpriteExtra* toggle = nullptr;
+        CCMenu* toggleMenu = nullptr;
+        CCLabelBMFont* styleName = nullptr;
+        CCLabelBMFont* family = nullptr;
+        CCLabelBMFont* description = nullptr;
+        CCDrawNode* preview = nullptr;
     };
 
     bool init(LevelEditorLayer* layer) {
         if (!EditorUI::init(layer)) return false;
+        auto win = CCDirector::sharedDirector()->getWinSize();
 
-        auto size = CCDirector::sharedDirector()->getWinSize();
+        auto toggle = CCMenu::create();
+        auto circle = CCDrawNode::create();
+        circle->drawCircle({20,20},18,{.04f,.10f,.16f,.98f},2.5f,{.25f,.85f,.78f,1.f},48);
+        auto glyph = label("J", .8f, {190,255,242});
+        if (glyph) { glyph->setPosition({20,20}); circle->addChild(glyph); }
+        auto item = CCMenuItemSpriteExtra::create(circle,this,menu_selector(JideEditorUI::onToggle));
+        item->setID("jide-toggle"_spr);
+        toggle->addChild(item);
+        toggle->setPosition({win.width-34.f, win.height*.52f});
+        addChild(toggle,1200);
+        m_fields->toggleMenu = toggle;
 
-        // Compact floating eclipse button: always available, never takes over
-        // the editor toolbar.
-        auto toggleMenu = CCMenu::create();
-        auto eclipse = makeEclipseIcon();
-        if (toggleMenu && eclipse) {
-            m_fields->toggle = CCMenuItemSpriteExtra::create(
-                eclipse, this, menu_selector(JideEditorUI::onTogglePanel)
-            );
-            if (m_fields->toggle) {
-                m_fields->toggle->setID("jide-eclipse-toggle"_spr);
-                toggleMenu->addChild(m_fields->toggle);
-                toggleMenu->setPosition({size.width - 34.f, size.height * 0.52f});
-                addChild(toggleMenu, 1200);
-            }
-        }
+        constexpr float W=316.f, H=236.f;
+        auto panel=CCLayerColor::create({8,13,23,248},W,H);
+        panel->setPosition({win.width-W-56.f,(win.height-H)*.5f});
+        panel->setID("jide-studio-panel"_spr);
+        addChild(panel,1190);
+        m_fields->panel=panel;
 
-        // Style Studio panel.
-        constexpr float panelW = 270.f;
-        constexpr float panelH = 174.f;
-        auto panel = CCLayerColor::create({7, 12, 23, 246}, panelW, panelH);
-        if (!panel) return true;
-        panel->setPosition({size.width - panelW - 48.f, (size.height - panelH) * 0.5f});
-        panel->setID("jide-style-studio"_spr);
-        addChild(panel, 1100);
-        m_fields->panel = panel;
+        auto top=CCLayerColor::create({50,203,185,255},W,2.f);
+        top->setPosition({0,H-2}); panel->addChild(top);
+        auto side=CCLayerColor::create({23,61,72,255},3.f,H);
+        panel->addChild(side);
+        addText(panel,"JIDE  /  DECORATION STUDIO",17,211,.39f,{168,238,226});
+        addText(panel,"OFFLINE TEMPLATE LIBRARY",17,192,.23f,{104,139,159});
 
-        auto topLine = CCLayerColor::create({57, 201, 190, 255}, panelW, 2.f);
-        if (topLine) {
-            topLine->setPosition({0.f, panelH - 2.f});
-            panel->addChild(topLine);
-        }
-        auto bottomLine = CCLayerColor::create({30, 55, 73, 255}, panelW, 1.f);
-        if (bottomLine) {
-            bottomLine->setPosition({0.f, 0.f});
-            panel->addChild(bottomLine);
-        }
+        m_fields->styleName=label(STYLES[g_style].name,.68f,{245,249,255});
+        if(m_fields->styleName){m_fields->styleName->setAnchorPoint({0,0.5f});m_fields->styleName->setPosition({18,153});panel->addChild(m_fields->styleName);}
+        m_fields->family=label(STYLES[g_style].family,.27f,{101,220,204});
+        if(m_fields->family){m_fields->family->setAnchorPoint({0,0.5f});m_fields->family->setPosition({18,132});panel->addChild(m_fields->family);}
+        m_fields->description=label(STYLES[g_style].description,.28f,{172,188,203});
+        if(m_fields->description){m_fields->description->setAnchorPoint({0,0.5f});m_fields->description->setPosition({18,111});panel->addChild(m_fields->description);}
 
-        addText(panel, "JIDE  /  STYLE STUDIO", 14.f, 151.f, 0.42f, {157, 238, 225});
-        addText(panel, "EDITOR PALETTES", 14.f, 134.f, 0.25f, {108, 139, 162});
+        auto preview=CCDrawNode::create();
+        preview->drawRect({0,0},{278,61},{.035f,.065f,.095f,.95f},{1.f,{.12f,.25f,.31f,.8f}});
+        preview->drawSegment({16,30},{262,30},1.4f,{.20f,.30f,.38f,1});
+        preview->drawSegment({30,17},{30,44},1.2f,{.22f,.45f,.48f,1});
+        preview->drawSegment({248,17},{248,44},1.2f,{.22f,.45f,.48f,1});
+        preview->drawDot({30,30},5,{.2f,.75f,.72f,1});
+        preview->drawDot({248,30},5,{.2f,.75f,.72f,1});
+        preview->setPosition({19,35});
+        panel->addChild(preview);
+        m_fields->preview=preview;
+        refresh();
 
-        m_fields->name = makeLabel(styles[currentStyle].name, 0.55f, {245, 248, 255});
-        if (m_fields->name) {
-            m_fields->name->setAnchorPoint({0.f, 0.5f});
-            m_fields->name->setPosition({18.f, 94.f});
-            panel->addChild(m_fields->name, 3);
-        }
-        m_fields->mood = makeLabel(styles[currentStyle].mood, 0.27f, {145, 166, 184});
-        if (m_fields->mood) {
-            m_fields->mood->setAnchorPoint({0.f, 0.5f});
-            m_fields->mood->setPosition({18.f, 74.f});
-            panel->addChild(m_fields->mood, 3);
-        }
-
-        auto swatches = CCNode::create();
-        if (swatches) {
-            swatches->setID("jide-swatches"_spr);
-            addSwatch(swatches, styles[currentStyle].primary, 22.f, 49.f);
-            addSwatch(swatches, styles[currentStyle].secondary, 43.f, 49.f);
-            addSwatch(swatches, styles[currentStyle].glow, 64.f, 49.f);
-            panel->addChild(swatches, 5);
-        }
-        addText(panel, "MAIN", 22.f, 31.f, 0.20f, {119, 142, 160});
-        addText(panel, "DETAIL", 43.f, 31.f, 0.20f, {119, 142, 160});
-        addText(panel, "GLOW", 64.f, 31.f, 0.20f, {119, 142, 160});
-
-        auto controls = CCMenu::create();
-        if (controls) {
-            auto prev = CCMenuItemSpriteExtra::create(
-                makeLabel("<", 0.48f, {185, 207, 220}),
-                this, menu_selector(JideEditorUI::onPrevious)
-            );
-            auto next = CCMenuItemSpriteExtra::create(
-                makeLabel(">", 0.48f, {185, 207, 220}),
-                this, menu_selector(JideEditorUI::onNext)
-            );
-            auto apply = CCMenuItemSpriteExtra::create(
-                ButtonSprite::create("APPLY TO SELECTION", 116, 0, 0.55f, true,
-                    "goldFont.fnt", "GJ_button_01.png", 22.f),
-                this, menu_selector(JideEditorUI::onApply)
-            );
-            if (prev && next && apply) {
-                prev->setPosition({22.f, 12.f});
-                next->setPosition({248.f, 12.f});
-                apply->setPosition({135.f, 12.f});
-                controls->addChild(prev);
-                controls->addChild(next);
-                controls->addChild(apply);
-                controls->setContentSize({panelW, panelH});
-                controls->setAnchorPoint({0.f, 0.f});
-                controls->setPosition(panel->getPosition());
-                addChild(controls, 1101);
-                m_fields->controls = controls;
-            }
-        }
-
-        panel->setVisible(false);
-        if (m_fields->controls) m_fields->controls->setVisible(false);
+        auto menu=CCMenu::create();
+        auto prev=CCMenuItemSpriteExtra::create(label("<",.65f,{205,224,234}),this,menu_selector(JideEditorUI::onPrev));
+        auto next=CCMenuItemSpriteExtra::create(label(">",.65f,{205,224,234}),this,menu_selector(JideEditorUI::onNext));
+        auto apply=CCMenuItemSpriteExtra::create(
+            ButtonSprite::create("BUILD DECORATION",146,0,.62f,true,"goldFont.fnt","GJ_button_01.png",28.f),
+            this,menu_selector(JideEditorUI::onApply)
+        );
+        prev->setPosition({29,15}); next->setPosition({287,15}); apply->setPosition({158,15});
+        menu->addChild(prev);menu->addChild(next);menu->addChild(apply);
+        menu->setPosition(panel->getPosition());
+        menu->setContentSize({W,H});
+        addChild(menu,1191);
+        m_fields->controls=menu;
+        panel->setVisible(false); menu->setVisible(false);
         return true;
     }
 
-    void refreshStyle() {
-        auto const& style = styles[currentStyle];
-        if (m_fields->name) m_fields->name->setString(style.name);
-        if (m_fields->mood) m_fields->mood->setString(style.mood);
-
-        // Rebuild only the three preview dots.
-        if (m_fields->panel) {
-            if (auto old = m_fields->panel->getChildByID("jide-swatches"_spr)) {
-                old->removeFromParentAndCleanup(true);
-            }
-            auto swatches = CCNode::create();
-            if (swatches) {
-                swatches->setID("jide-swatches"_spr);
-                addSwatch(swatches, style.primary, 22.f, 49.f);
-                addSwatch(swatches, style.secondary, 43.f, 49.f);
-                addSwatch(swatches, style.glow, 64.f, 49.f);
-                m_fields->panel->addChild(swatches, 5);
-            }
+    void refresh() {
+        auto const& s=STYLES[g_style];
+        if(m_fields->styleName)m_fields->styleName->setString(s.name);
+        if(m_fields->family)m_fields->family->setString(s.family);
+        if(m_fields->description)m_fields->description->setString(s.description);
+        if(m_fields->preview) {
+            m_fields->preview->clear();
+            m_fields->preview->drawRect({0,0},{278,61},{.035f,.065f,.095f,.95f},{1.f,{.12f,.25f,.31f,.8f}});
+            auto col=[](ccColor3B c){return ccc4f(c.r/255.f,c.g/255.f,c.b/255.f,1.f);};
+            auto a=col(s.main), b=col(s.detail), c=col(s.accent);
+            auto d=m_fields->preview;
+            d->drawSegment({16,30},{262,30},2.f,a);
+            d->drawSegment({30,17},{30,44},2.f,b); d->drawSegment({248,17},{248,44},2.f,b);
+            d->drawDot({30,30},6,c); d->drawDot({248,30},6,c);
+            d->drawDot({139,30},3.5f,b); d->drawSegment({139,18},{139,42},1.f,c);
         }
     }
 
-    void onTogglePanel(CCObject*) {
-        if (!m_fields->panel) return;
-        bool show = !m_fields->panel->isVisible();
+    void onToggle(CCObject*) {
+        bool show=!m_fields->panel->isVisible();
         m_fields->panel->setVisible(show);
-        if (m_fields->controls) m_fields->controls->setVisible(show);
+        m_fields->controls->setVisible(show);
     }
-
-    void onPrevious(CCObject*) {
-        currentStyle = (currentStyle + styleCount - 1) % styleCount;
-        refreshStyle();
-    }
-
-    void onNext(CCObject*) {
-        currentStyle = (currentStyle + 1) % styleCount;
-        refreshStyle();
-    }
+    void onPrev(CCObject*) {g_style=(g_style+STYLE_COUNT-1)%STYLE_COUNT;refresh();}
+    void onNext(CCObject*) {g_style=(g_style+1)%STYLE_COUNT;refresh();}
 
     void onApply(CCObject*) {
-        auto selected = getSelectedObjects();
-        if (!selected || selected->count() == 0) {
-            if (!m_selectedObject) {
-                FLAlertLayer::create("Jide", "Select objects in the editor first.", "OK")->show();
-                return;
-            }
-            selected = CCArray::create();
-            selected->addObject(m_selectedObject);
-        }
-
-        auto const& style = styles[currentStyle];
-        unsigned int changed = 0;
-        for (unsigned int i = 0; i < selected->count(); ++i) {
-            auto object = typeinfo_cast<GameObject*>(selected->objectAtIndex(i));
-            if (!object) continue;
-
-            // Set the actual object colours, child/detail tint and glow, then
-            // refresh the editor representation so the change is visible.
-            auto mainColor = (i % 2 == 0) ? style.primary : style.secondary;
-            auto detailColor = (i % 2 == 0) ? style.secondary : style.primary;
-            object->setObjectColor(mainColor);
-            object->setChildColor(detailColor);
-            object->setGlowColor(style.glow);
-            object->setGlowOpacity(style.glowOpacity);
-            object->updateObjectEditorColor();
-            ++changed;
-        }
-
-        if (changed == 0) {
-            FLAlertLayer::create("Jide", "No compatible objects were found in the selection.", "OK")->show();
+        auto selected=getSelectedObjects();
+        if(!selected || selected->count()==0) {
+            FLAlertLayer::create("Jide","Select the blocks or hazards you want to decorate.","OK")->show();
             return;
         }
-
-        FLAlertLayer::create(
-            "Jide",
-            fmt::format("{} applied to {} object(s).", style.name, changed),
-            "OK"
-        )->show();
+        auto editor=LevelEditorLayer::get();
+        if(!editor) return;
+        auto items=buildDecoration(selected,STYLES[g_style]);
+        if(items.empty()) {
+            FLAlertLayer::create("Jide","No supported gameplay objects were found in the selection.","OK")->show();
+            return;
+        }
+        auto created=editor->createObjectsFromString(gd::string(serialize(items)),true,true);
+        if(!created || created->count()==0) {
+            FLAlertLayer::create("Jide","The decoration objects could not be created. No changes were applied.","OK")->show();
+            return;
+        }
+        auto const& st=STYLES[g_style];
+        for(auto obj:CCArrayExt<GameObject*>(created)) {
+            if(!obj) continue;
+            obj->setObjectColor(st.main);
+            obj->setChildColor(st.detail);
+            obj->setGlowColor(st.accent);
+            obj->updateObjectEditorColor();
+        }
+        editor->addToUndoList(UndoObject::createWithArray(created,UndoCommand::Paste),false);
+        deselectAll();
+        selectObjects(created,true);
+        updateButtons();
+        Notification::create(fmt::format("{}: placed {} decor pieces",st.name,created->count()),NotificationIcon::Success)->show();
+        m_fields->panel->setVisible(false);
+        m_fields->controls->setVisible(false);
     }
 };

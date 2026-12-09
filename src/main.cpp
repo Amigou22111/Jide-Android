@@ -465,9 +465,9 @@ class $modify(JideEditorUI, EditorUI) {
         auto confirmButton=CCMenuItemSpriteExtra::create(
             ButtonSprite::create("APPLY",112,0,.56f,true,"goldFont.fnt","GJ_button_01.png",26.f),
             this,menu_selector(JideEditorUI::onConfirmPreview));
-        previewButton->setPosition({W*.5f,25.f});
-        cancelButton->setPosition({W*.5f-72.f,25.f});
-        confirmButton->setPosition({W*.5f+72.f,25.f});
+        previewButton->setPosition({W*.5f,22.f});
+        cancelButton->setPosition({W*.5f-72.f,22.f});
+        confirmButton->setPosition({W*.5f+72.f,22.f});
         menu->addChild(prev); menu->addChild(next);
         menu->addChild(previewButton); menu->addChild(cancelButton); menu->addChild(confirmButton);
         menu->setContentSize({W,H}); menu->setAnchorPoint({0.f,0.f}); menu->setPosition({0.f,0.f});
@@ -483,24 +483,24 @@ class $modify(JideEditorUI, EditorUI) {
         auto decorOptions=CCMenu::create();
         auto cameraOptions=CCMenu::create();
         auto effectsOptions=CCMenu::create();
-        auto optionTitle=label("DECOR SETTINGS",.22f,{135,162,181});
-        if(optionTitle){optionTitle->setPosition({W*.5f,116.f});panel->addChild(optionTitle,10);}
+        auto decorTitle=label("DECOR SETTINGS",.22f,{135,162,181});
+        if(decorTitle){decorTitle->setPosition({W*.5f,80.f});decorOptions->addChild(decorTitle);}
         auto ambienceButton=CCMenuItemSpriteExtra::create(
             ButtonSprite::create(g_ambience?"AMBIENCE  ON":"AMBIENCE  OFF",142,0,.52f,true,"goldFont.fnt",g_ambience?"GJ_button_01.png":"GJ_button_05.png",24.f),
             this,menu_selector(JideEditorUI::onToggleAmbience));
         auto paletteButton=CCMenuItemSpriteExtra::create(
             ButtonSprite::create("CHANGE PALETTE",142,0,.52f,true,"goldFont.fnt","GJ_button_01.png",24.f),
             this,menu_selector(JideEditorUI::onNextPalette));
-        ambienceButton->setPosition({W*.5f-78.f,78.f});
-        paletteButton->setPosition({W*.5f+78.f,78.f});
+        ambienceButton->setPosition({W*.5f-78.f,52.f});
+        paletteButton->setPosition({W*.5f+78.f,52.f});
         decorOptions->addChild(ambienceButton); decorOptions->addChild(paletteButton);
 
         auto cameraTitle=label("CAMERA MOVEMENT",.22f,{135,162,181});
-        if(cameraTitle){cameraTitle->setPosition({W*.5f,116.f});cameraOptions->addChild(cameraTitle);}
+        if(cameraTitle){cameraTitle->setPosition({W*.5f,80.f});cameraOptions->addChild(cameraTitle);}
         auto cameraButton=CCMenuItemSpriteExtra::create(
             ButtonSprite::create(g_cameraEnabled?"CAMERA CUES  ON":"CAMERA CUES  OFF",190,0,.54f,true,"goldFont.fnt",g_cameraEnabled?"GJ_button_01.png":"GJ_button_05.png",24.f),
             this,menu_selector(JideEditorUI::onToggleCamera));
-        cameraButton->setPosition({W*.5f,78.f}); cameraOptions->addChild(cameraButton);
+        cameraButton->setPosition({W*.5f,52.f}); cameraOptions->addChild(cameraButton);
 
         auto effectsTitle=label("SCENE EFFECTS",.22f,{135,162,181});
         if(effectsTitle){effectsTitle->setPosition({W*.5f,116.f});effectsOptions->addChild(effectsTitle);}
@@ -525,7 +525,7 @@ class $modify(JideEditorUI, EditorUI) {
             auto tab=CCMenuItemSpriteExtra::create(
                 ButtonSprite::create(tabNames[i],112,0,.52f,true,"goldFont.fnt",i==0?"GJ_button_01.png":"GJ_button_05.png",24.f),
                 this,tabCallbacks[i]);
-            tab->setPosition({tabX[i],153.f}); tabs->addChild(tab);
+            tab->setPosition({tabX[i],110.f}); tabs->addChild(tab);
         }
         tabs->setContentSize({W,H}); tabs->setAnchorPoint({0.f,0.f}); tabs->setPosition({0.f,0.f});
         panel->addChild(tabs,22);

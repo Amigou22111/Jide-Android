@@ -1,125 +1,143 @@
 #include <Geode/Geode.hpp>
 #include <Geode/modify/EditorUI.hpp>
-
+#include <Geode/modify/MenuLayer.hpp>
 using namespace geode::prelude;
 
 namespace {
 struct JideStyle {
     char const* name;
-    cocos2d::ccColor3B primary;
-    cocos2d::ccColor3B secondary;
-    cocos2d::ccColor3B glow;
+    char const* description;
+    ccColor3B primary, secondary, glow;
     GLubyte glowOpacity;
 };
-
 constexpr JideStyle styles[] = {
-    {"COSMOS",       {112, 82, 220}, {55, 190, 255},  {155, 110, 255}, 190},
-    {"ANNIHILATED",  {225, 70, 100}, {255, 145, 65},  {255, 65, 110}, 210},
-    {"NINE CIRCLES", {255, 55, 190}, {255, 125, 225}, {255, 35, 175}, 230},
-    {"ANTARCTIC",    {95, 205, 255}, {190, 245, 255}, {70, 170, 255}, 200},
-    {"TECH",         {70, 230, 190}, {90, 150, 255},  {50, 255, 205}, 190}
+    {"COSMOS", "Violet / cyan space", {112,82,220}, {55,190,255}, {155,110,255}, 190},
+    {"ANNIHILATED", "Red / orange contrast", {225,70,100}, {255,145,65}, {255,65,110}, 210},
+    {"NINE CIRCLES", "Neon pink", {255,55,190}, {255,125,225}, {255,35,175}, 230},
+    {"ANTARCTIC", "Ice blue / white", {95,205,255}, {190,245,255}, {70,170,255}, 200},
+    {"TECH", "Mint / electric blue", {70,230,190}, {90,150,255}, {50,255,205}, 190},
+    {"NEBULA", "Purple / magenta", {150,75,235}, {245,90,210}, {180,65,255}, 205},
+    {"SOLAR", "Gold / orange", {255,185,55}, {255,105,45}, {255,165,55}, 210}
 };
-
 constexpr size_t styleCount = sizeof(styles) / sizeof(styles[0]);
 size_t currentStyle = 0;
+CCLabelBMFont* label(char const* value, float scale) {
+    auto out = CCLabelBMFont::create(value, "bigFont.fnt");
+    if (out) out->setScale(scale);
+    return out;
+}
 }
 
-class $modify(JideEditorUI, EditorUI) {
-    struct Fields {
-        CCLabelBMFont* jideStyleLabel = nullptr;
-    };
-
-    bool init(LevelEditorLayer* layer) {
-        if (!EditorUI::init(layer)) return false;
-
-        auto winSize = cocos2d::CCDirector::sharedDirector()->getWinSize();
-        auto menu = cocos2d::CCMenu::create();
-        if (!menu) return true;
-
-        auto prevLabel = cocos2d::CCLabelBMFont::create("<", "bigFont.fnt");
-        auto nextLabel = cocos2d::CCLabelBMFont::create(">", "bigFont.fnt");
-        auto applyLabel = cocos2d::CCLabelBMFont::create("APPLY", "bigFont.fnt");
-        m_fields->jideStyleLabel = cocos2d::CCLabelBMFont::create(styles[currentStyle].name, "goldFont.fnt");
-
-        if (!prevLabel || !nextLabel || !applyLabel || !m_fields->jideStyleLabel) return true;
-
-        prevLabel->setScale(0.42f);
-        nextLabel->setScale(0.42f);
-        applyLabel->setScale(0.36f);
-        m_fields->jideStyleLabel->setScale(0.34f);
-
-        auto prev = CCMenuItemSpriteExtra::create(
-            prevLabel, this, menu_selector(JideEditorUI::onJidePrevious)
-        );
-        auto next = CCMenuItemSpriteExtra::create(
-            nextLabel, this, menu_selector(JideEditorUI::onJideNext)
-        );
-        auto apply = CCMenuItemSpriteExtra::create(
-            applyLabel, this, menu_selector(JideEditorUI::onJideApply)
-        );
-
-        if (!prev || !next || !apply) return true;
-
-        prev->setPosition({-52.f, 0.f});
-        next->setPosition({52.f, 0.f});
-        apply->setPosition({0.f, -27.f});
-        m_fields->jideStyleLabel->setPosition({0.f, 24.f});
-
-        menu->addChild(prev);
-        menu->addChild(next);
-        menu->addChild(apply);
-        menu->addChild(m_fields->jideStyleLabel);
-        menu->setPosition({winSize.width - 92.f, winSize.height - 70.f});
-        menu->setID("jide-menu"_spr);
-        addChild(menu, 1000);
+class JideLauncherLayer : public CCLayer {
+public:
+    static JideLauncherLayer* create() {
+        auto ret = new JideLauncherLayer();
+        if (ret->init()) { ret->autorelease(); return ret; }
+        delete ret; return nullptr;
+    }
+    bool init() override {
+        if (!CCLayer::init()) return false;
+        auto s = CCDirector::sharedDirector()->getWinSize();
+        auto shade = CCLayerColor::create({0,0,0,190});
+        shade->setContentSize(s);
+        addChild(shade);
+        auto panel = CCLayerColor::create({13,17,31,250}, 330.f, 220.f);
+        panel->setPosition({(s.width-330.f)/2.f,(s.height-220.f)/2.f});
+        addChild(panel);
+        auto addText = [this](char const* t, float x, float y, float scale, ccColor3B c) {
+            auto n = label(t, scale);
+            if (n) { n->setColor(c); n->setPosition({x,y}); addChild(n, 2); }
+        };
+        addText("JIDE LAUNCHER",s.width/2,s.height/2+82,0.68f,{155,135,255});
+        addText("MOD HUB  /  ANDROID",s.width/2,s.height/2+61,0.31f,{145,165,195});
+        addText("JIDE DECOR",s.width/2,s.height/2+28,0.50f,{110,220,255});
+        addText("Editor styling module  -  installed",s.width/2,s.height/2+9,0.30f,{195,205,225});
+        addText("JIDE EFFECTS",s.width/2,s.height/2-25,0.48f,{190,145,255});
+        addText("Visual effects module  -  planned",s.width/2,s.height/2-44,0.30f,{145,155,180});
+        addText("JIDE PACKS",s.width/2,s.height/2-77,0.48f,{190,145,255});
+        addText("Decoration template packs  -  planned",s.width/2,s.height/2-96,0.30f,{145,155,180});
+        addText("INSTALL CATALOG IS NOT CONNECTED YET",s.width/2,s.height/2-163,0.24f,{105,115,140});
+        auto menu = CCMenu::create();
+        auto closeLabel = label("CLOSE",0.42f);
+        if (menu && closeLabel) {
+            auto close = CCMenuItemSpriteExtra::create(closeLabel,this,menu_selector(JideLauncherLayer::onClose));
+            menu->addChild(close);
+            menu->setPosition({s.width/2,s.height/2-137});
+            addChild(menu,3);
+        }
         return true;
     }
+    void onClose(CCObject*) { removeFromParentAndCleanup(true); }
+};
 
-    void updateJideStyleLabel() {
-        if (m_fields->jideStyleLabel) {
-            m_fields->jideStyleLabel->setString(styles[currentStyle].name);
-        }
+class $modify(JideMenuLayer, MenuLayer) {
+    bool init() {
+        if (!MenuLayer::init()) return false;
+        auto menu = getChildByID("bottom-menu");
+        if (!menu) return true;
+        auto text = CCLabelBMFont::create("JIDE", "goldFont.fnt");
+        if (!text) return true;
+        text->setScale(0.42f);
+        auto btn = CCMenuItemSpriteExtra::create(text,this,menu_selector(JideMenuLayer::onJideLauncher));
+        if (!btn) return true;
+        btn->setID("jide-launcher-button"_spr);
+        menu->addChild(btn);
+        menu->updateLayout();
+        return true;
     }
-
-    void onJidePrevious(CCObject*) {
-        currentStyle = (currentStyle + styleCount - 1) % styleCount;
-        updateJideStyleLabel();
+    void onJideLauncher(CCObject*) {
+        if (auto layer = JideLauncherLayer::create()) addChild(layer,10000);
     }
+};
 
-    void onJideNext(CCObject*) {
-        currentStyle = (currentStyle + 1) % styleCount;
-        updateJideStyleLabel();
+class $modify(JideEditorUI, EditorUI) {
+    struct Fields { CCLabelBMFont* style = nullptr; CCLabelBMFont* description = nullptr; };
+    bool init(LevelEditorLayer* layer) {
+        if (!EditorUI::init(layer)) return false;
+        auto s = CCDirector::sharedDirector()->getWinSize();
+        auto panel = CCLayerColor::create({12,16,31,230},188.f,96.f);
+        if (!panel) return true;
+        panel->setPosition({s.width-202.f,s.height-124.f});
+        panel->setID("jide-editor-panel"_spr);
+        addChild(panel,900);
+        auto title = label("JIDE STYLES",0.38f);
+        if (title) { title->setColor({155,135,255}); title->setPosition({94,80}); panel->addChild(title); }
+        m_fields->style = label(styles[currentStyle].name,0.43f);
+        m_fields->description = label(styles[currentStyle].description,0.25f);
+        if (m_fields->style) { m_fields->style->setColor({255,255,255}); m_fields->style->setPosition({94,60}); panel->addChild(m_fields->style); }
+        if (m_fields->description) { m_fields->description->setColor({165,180,205}); m_fields->description->setPosition({94,43}); panel->addChild(m_fields->description); }
+        auto menu = CCMenu::create();
+        auto prevText = label("<",0.48f), nextText = label(">",0.48f), applyText = label("APPLY",0.42f);
+        if (!menu || !prevText || !nextText || !applyText) return true;
+        auto prev = CCMenuItemSpriteExtra::create(prevText,this,menu_selector(JideEditorUI::onPrevious));
+        auto next = CCMenuItemSpriteExtra::create(nextText,this,menu_selector(JideEditorUI::onNext));
+        auto apply = CCMenuItemSpriteExtra::create(applyText,this,menu_selector(JideEditorUI::onApply));
+        if (!prev || !next || !apply) return true;
+        prev->setPosition({48,60}); next->setPosition({140,60}); apply->setPosition({94,17});
+        menu->addChild(prev); menu->addChild(next); menu->addChild(apply);
+        menu->setPosition(panel->getPosition()); menu->setContentSize(panel->getContentSize());
+        addChild(menu,1001);
+        return true;
     }
-
-    void onJideApply(CCObject*) {
-        auto selected = getSelectedObjects();
-        if ((!selected || selected->count() == 0) && m_selectedObject) {
-            selected = cocos2d::CCArray::createWithObject(m_selectedObject);
+    void refresh() {
+        if (m_fields->style) m_fields->style->setString(styles[currentStyle].name);
+        if (m_fields->description) m_fields->description->setString(styles[currentStyle].description);
+    }
+    void onPrevious(CCObject*) { currentStyle=(currentStyle+styleCount-1)%styleCount; refresh(); }
+    void onNext(CCObject*) { currentStyle=(currentStyle+1)%styleCount; refresh(); }
+    void onApply(CCObject*) {
+        auto selected=getSelectedObjects();
+        if ((!selected || !selected->count()) && m_selectedObject) selected=CCArray::createWithObject(m_selectedObject);
+        if (!selected || !selected->count()) {
+            FLAlertLayer::create("Jide","Select one or more objects first.","OK")->show(); return;
         }
-
-        if (!selected || selected->count() == 0) {
-            FLAlertLayer::create("Jide", "Select one or more objects in the editor first.", "OK")->show();
-            return;
+        auto const& st=styles[currentStyle]; unsigned int changed=0;
+        for (unsigned int i=0;i<selected->count();++i) {
+            auto obj=typeinfo_cast<GameObject*>(selected->objectAtIndex(i));
+            if (!obj) continue;
+            obj->setObjectColor(i%2==0?st.primary:st.secondary);
+            obj->setGlowColor(st.glow); obj->setGlowOpacity(st.glowOpacity); ++changed;
         }
-
-        auto const& style = styles[currentStyle];
-        unsigned int changed = 0;
-
-        for (unsigned int i = 0; i < selected->count(); ++i) {
-            auto object = typeinfo_cast<GameObject*>(selected->objectAtIndex(i));
-            if (!object) continue;
-
-            auto color = (i % 2 == 0) ? style.primary : style.secondary;
-            object->setObjectColor(color);
-            object->setGlowColor(style.glow);
-            object->setGlowOpacity(style.glowOpacity);
-            ++changed;
-        }
-
-        FLAlertLayer::create(
-            "Jide",
-            fmt::format("Applied {} style to {} selected object(s).", style.name, changed),
-            "OK"
-        )->show();
+        FLAlertLayer::create("Jide",fmt::format("Applied {} palette to {} object(s).",st.name,changed),"OK")->show();
     }
 };

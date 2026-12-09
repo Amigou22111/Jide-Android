@@ -159,38 +159,54 @@ class $modify(JideEditorUI, EditorUI) {
 
         auto toggle = CCMenu::create();
         auto circle = CCDrawNode::create();
-        circle->drawDot({20,20},18,{.04f,.10f,.16f,.98f});
-        circle->drawSegment({20,2},{20,38},1.4f,{.25f,.85f,.78f,1.f});
-        circle->drawSegment({2,20},{38,20},1.4f,{.25f,.85f,.78f,1.f});
-        auto glyph = label("J", .8f, {190,255,242});
-        if (glyph) { glyph->setPosition({20,20}); circle->addChild(glyph); }
+        // CCDrawNode does not infer its bounds from drawDot/drawSegment.
+        // Without an explicit size the menu item has a zero-sized hitbox.
+        circle->setContentSize({44.f, 44.f});
+        circle->drawDot({22,22},20,{.035f,.075f,.105f,.98f});
+        circle->drawDot({22,22},17,{.07f,.15f,.19f,.98f});
+        circle->drawSegment({22,7},{22,37},1.5f,{.25f,.85f,.78f,1.f});
+        circle->drawSegment({7,22},{37,22},1.5f,{.25f,.85f,.78f,1.f});
+        auto glyph = label("J", .82f, {205,255,246});
+        if (glyph) { glyph->setPosition({22,22}); circle->addChild(glyph,2); }
         auto item = CCMenuItemSpriteExtra::create(circle,this,menu_selector(JideEditorUI::onToggle));
         item->setID("jide-toggle"_spr);
+        item->setPosition({22.f,22.f});
         toggle->addChild(item);
-        toggle->setPosition({win.width-34.f, win.height*.52f});
+        toggle->setContentSize({44.f,44.f});
+        toggle->setAnchorPoint({0.f,0.f});
+        toggle->setPosition({win.width-58.f, win.height*.52f-22.f});
         addChild(toggle,1200);
         m_fields->toggleMenu = toggle;
 
-        constexpr float W=316.f, H=236.f;
-        auto panel=CCLayerColor::create({8,13,23,248},W,H);
-        panel->setPosition({win.width-W-56.f,(win.height-H)*.5f});
+        constexpr float W=340.f, H=252.f;
+        auto panel=CCLayerColor::create({8,13,23,250},W,H);
+        panel->setContentSize({W,H});
+        float uiScale = std::min(1.f, (win.width-24.f)/W);
+        panel->setScale(uiScale);
+        panel->setPosition({std::max(12.f,win.width-W*uiScale-68.f),(win.height-H*uiScale)*.5f});
         panel->setID("jide-studio-panel"_spr);
         addChild(panel,1190);
         m_fields->panel=panel;
 
-        auto top=CCLayerColor::create({50,203,185,255},W,2.f);
-        top->setPosition({0,H-2}); panel->addChild(top);
+        auto top=CCLayerColor::create({50,203,185,255},W,3.f);
+        top->setPosition({0,H-3}); panel->addChild(top);
         auto side=CCLayerColor::create({23,61,72,255},3.f,H);
         panel->addChild(side);
-        addText(panel,"JIDE  /  DECORATION STUDIO",17,211,.39f,{168,238,226});
-        addText(panel,"OFFLINE TEMPLATE LIBRARY",17,192,.23f,{104,139,159});
+        auto header=CCLayerColor::create({13,23,34,255},W-3.f,48.f);
+        header->setPosition({3,H-51.f}); panel->addChild(header);
+        addText(panel,"JIDE",17,225,.52f,{220,250,245});
+        addText(panel,"DECORATION WORKSPACE",77,225,.29f,{111,221,207});
+        addText(panel,"PROCEDURAL EDITOR  /  LOCAL PRESETS",17,205,.22f,{111,137,157});
 
-        m_fields->styleName=label(STYLES[g_style].name,.68f,{245,249,255});
-        if(m_fields->styleName){m_fields->styleName->setAnchorPoint({0,0.5f});m_fields->styleName->setPosition({18,153});panel->addChild(m_fields->styleName);}
+        auto section=CCLayerColor::create({13,22,33,255},W-30.f,82.f);
+        section->setPosition({15,145}); panel->addChild(section);
+        m_fields->styleName=label(STYLES[g_style].name,.72f,{245,249,255});
+        if(m_fields->styleName){m_fields->styleName->setAnchorPoint({0,0.5f});m_fields->styleName->setPosition({28,199});panel->addChild(m_fields->styleName);}
         m_fields->family=label(STYLES[g_style].family,.27f,{101,220,204});
-        if(m_fields->family){m_fields->family->setAnchorPoint({0,0.5f});m_fields->family->setPosition({18,132});panel->addChild(m_fields->family);}
-        m_fields->description=label(STYLES[g_style].description,.28f,{172,188,203});
-        if(m_fields->description){m_fields->description->setAnchorPoint({0,0.5f});m_fields->description->setPosition({18,111});panel->addChild(m_fields->description);}
+        if(m_fields->family){m_fields->family->setAnchorPoint({0,0.5f});m_fields->family->setPosition({28,178});panel->addChild(m_fields->family);}
+        m_fields->description=label(STYLES[g_style].description,.26f,{172,188,203});
+        if(m_fields->description){m_fields->description->setAnchorPoint({0,0.5f});m_fields->description->setPosition({28,158});panel->addChild(m_fields->description);}
+        addText(panel,"STYLE PREVIEW",18,132,.23f,{111,221,207});
 
         auto preview=CCDrawNode::create();
         preview->drawSegment({0,0},{278,0},1.f,{.12f,.25f,.31f,.8f});
@@ -202,7 +218,7 @@ class $modify(JideEditorUI, EditorUI) {
         preview->drawSegment({248,17},{248,44},1.2f,{.22f,.45f,.48f,1});
         preview->drawDot({30,30},5,{.2f,.75f,.72f,1});
         preview->drawDot({248,30},5,{.2f,.75f,.72f,1});
-        preview->setPosition({19,35});
+        preview->setPosition({30,57});
         panel->addChild(preview);
         m_fields->preview=preview;
         refresh();
@@ -214,7 +230,7 @@ class $modify(JideEditorUI, EditorUI) {
             ButtonSprite::create("BUILD DECORATION",146,0,.62f,true,"goldFont.fnt","GJ_button_01.png",28.f),
             this,menu_selector(JideEditorUI::onApply)
         );
-        prev->setPosition({29,15}); next->setPosition({287,15}); apply->setPosition({158,15});
+        prev->setPosition({32,18}); next->setPosition({W-32,18}); apply->setPosition({W*.5f,18});
         menu->addChild(prev);menu->addChild(next);menu->addChild(apply);
         // Keep controls in the panel's local coordinate space.
         // A separate menu positioned at panel->getPosition() offsets every

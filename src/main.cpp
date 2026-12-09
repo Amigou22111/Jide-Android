@@ -312,13 +312,14 @@ struct Deco {
     std::string extra;
 };
 void push(std::vector<Deco>& out, int id, float x, float y, float rot=0.f, float sx=1.f, float sy=1.f, int z=0, std::string extra="") {
-    out.push_back({id,x,y,rot,sx,sy,z,std::move(extra)});
+    out.push_back({id,x,y,rot,sx,sy,z,extra});
 }
 std::string serialize(std::vector<Deco> const& items) {
     std::string s;
     for (auto const& d : items) {
-        s += fmt::format("1,{},2,{},3,{},6,{},24,{},128,{},129,{}{};",
-            d.id, num(d.x), num(d.y), num(d.rot), d.z, num(d.sx), num(d.sy), d.extra);
+        int editorLayer = d.z >= 6 ? 4 : (d.z >= 5 ? 3 : (d.z >= 3 ? 2 : 1));
+        s += fmt::format("1,{},2,{},3,{},6,{},20,{},24,{},128,{},129,{}{};",
+            d.id, num(d.x), num(d.y), num(d.rot), editorLayer, d.z, num(d.sx), num(d.sy), d.extra);
     }
     return s;
 }
@@ -398,6 +399,15 @@ std::vector<Deco> buildDecoration(CCArray* selected, JideStyle const& st) {
         float y = bottom + (i+.5f)*height/sideSegments;
         push(out, 468, right, y, 90.f, .72f, std::max(.7f,height/sideSegments/30.f), 1);
         push(out, 468, left, y, 270.f, .72f, std::max(.7f,height/sideSegments/30.f), 1);
+    }
+
+    // Discrete spike accents are decorative objects, not collision hazards.
+    // They sit just outside the selected footprint and are separated to avoid clutter.
+    int spikeCount = std::clamp(static_cast<int>(width / 150.f), 2, 6);
+    for (int i = 0; i < spikeCount; ++i) {
+        float x = left + width * (i + 1.f) / (spikeCount + 1.f);
+        int spikeID = (i % 2 == 0) ? 20 : 21;
+        push(out, spikeID, x, bottom - 9.f * scale, 0.f, .62f * scale, .62f * scale, 3);
     }
 
     // Four corner anchors and a controlled rhythm of small highlights.

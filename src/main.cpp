@@ -159,7 +159,7 @@ class $modify(JideEditorUI, EditorUI) {
 
         auto toggle = CCMenu::create();
         auto circle = CCDrawNode::create();
-        circle->drawCircle({20,20},18,{.04f,.10f,.16f,.98f},2.5f,{.25f,.85f,.78f,1.f},48);
+        circle->drawDot({20,20},18,{.04f,.10f,.16f,.98f});\n        circle->drawSegment({20,2},{20,38},1.4f,{.25f,.85f,.78f,1.f});\n        circle->drawSegment({2,20},{38,20},1.4f,{.25f,.85f,.78f,1.f});
         auto glyph = label("J", .8f, {190,255,242});
         if (glyph) { glyph->setPosition({20,20}); circle->addChild(glyph); }
         auto item = CCMenuItemSpriteExtra::create(circle,this,menu_selector(JideEditorUI::onToggle));
@@ -191,7 +191,7 @@ class $modify(JideEditorUI, EditorUI) {
         if(m_fields->description){m_fields->description->setAnchorPoint({0,0.5f});m_fields->description->setPosition({18,111});panel->addChild(m_fields->description);}
 
         auto preview=CCDrawNode::create();
-        preview->drawRect({0,0},{278,61},{.035f,.065f,.095f,.95f},{1.f,{.12f,.25f,.31f,.8f}});
+        preview->drawSegment({0,0},{278,0},1.f,{.12f,.25f,.31f,.8f});\n        preview->drawSegment({278,0},{278,61},1.f,{.12f,.25f,.31f,.8f});\n        preview->drawSegment({278,61},{0,61},1.f,{.12f,.25f,.31f,.8f});\n        preview->drawSegment({0,61},{0,0},1.f,{.12f,.25f,.31f,.8f});
         preview->drawSegment({16,30},{262,30},1.4f,{.20f,.30f,.38f,1});
         preview->drawSegment({30,17},{30,44},1.2f,{.22f,.45f,.48f,1});
         preview->drawSegment({248,17},{248,44},1.2f,{.22f,.45f,.48f,1});

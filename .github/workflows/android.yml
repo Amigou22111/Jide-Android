@@ -1,4 +1,4 @@
-name: Build Jide for Android
+name: Build Jide for Android and Windows
 
 on:
   push:
@@ -7,22 +7,29 @@ on:
 
 jobs:
   build:
-    runs-on: ubuntu-latest
+    name: Build ${{ matrix.platform }}
+    runs-on: ${{ matrix.os }}
     strategy:
       fail-fast: false
       matrix:
-        target: [Android32, Android64]
+        include:
+          - platform: Android32
+            os: ubuntu-latest
+          - platform: Android64
+            os: ubuntu-latest
+          - platform: Win64
+            os: windows-latest
     steps:
       - uses: actions/checkout@v4
       - name: Build Geode mod
         id: build
         uses: geode-sdk/build-geode-mod@main
         with:
-          target: ${{ matrix.target }}
+          target: ${{ matrix.platform }}
           sdk: latest
       - name: Upload .geode artifact
         uses: actions/upload-artifact@v4
         with:
-          name: Jide-${{ matrix.target }}
+          name: Jide-${{ matrix.platform }}
           path: ${{ steps.build.outputs.build-output }}/*.geode
           if-no-files-found: error

@@ -38,6 +38,8 @@ constexpr JideStyle STYLES[] = {
 };
 constexpr size_t STYLE_COUNT = sizeof(STYLES) / sizeof(STYLES[0]);
 size_t g_style = 0;
+bool g_ambience = true;
+size_t g_palette = 0;
 
 bool isValidJideKey(std::string key) {
     std::transform(key.begin(), key.end(), key.begin(),
@@ -420,6 +422,20 @@ std::vector<Deco> buildDecoration(CCArray* selected, JideStyle const& st) {
             push(out, 50, cx, bottom-10.f*scale, 0.f, .35f*scale, .35f*scale, 4);
             break;
     }
+    if (g_ambience) {
+        // Sparse atmospheric lights are positioned relative to the selected
+        // geometry, with deterministic spacing so repeated previews are stable.
+        int particles = std::clamp(static_cast<int>(width / 34.f), 4, 18);
+        for (int i = 0; i < particles; ++i) {
+            float t = (i + 1.f) / (particles + 1.f);
+            float x = left + width * t;
+            float y = (i % 2 == 0) ? top + 27.f * scale : bottom - 25.f * scale;
+            float size = (i % 3 == 0) ? .34f : .22f;
+            push(out, (i % 2 == 0) ? 1887 : 1888, x, y, (i * 37) % 360, size * scale, size * scale, 5);
+        }
+        push(out, 50, left - 12.f * scale, cy + height * .28f, 0.f, .28f * scale, .28f * scale, 5);
+        push(out, 50, right + 12.f * scale, cy - height * .28f, 0.f, .28f * scale, .28f * scale, 5);
+    }
     return out;
 }
 
@@ -517,7 +533,7 @@ class $modify(JideEditorUI, EditorUI) {
         preview->drawDot({266,31},5,{.2f,.75f,.72f,1});
         preview->setPosition({32,76});
         panel->addChild(preview);
-        addText(panel,"SELECT BLOCKS  /  PICK A STYLE  /  BUILD",18,56,.22f,{132,157,174});
+        addText(panel,"GENERATION OPTIONS",18,56,.21f,{132,157,174});
         m_fields->preview=preview;
         refresh();
 
@@ -536,12 +552,23 @@ class $modify(JideEditorUI, EditorUI) {
             ButtonSprite::create("APPLY",92,0,.58f,true,"goldFont.fnt","GJ_button_01.png",26.f),
             this,menu_selector(JideEditorUI::onConfirmPreview)
         );
+        auto ambienceButton=CCMenuItemSpriteExtra::create(
+            ButtonSprite::create("AMBIENCE ON",104,0,.48f,true,"goldFont.fnt","GJ_button_01.png",22.f),
+            this,menu_selector(JideEditorUI::onToggleAmbience)
+        );
+        auto paletteButton=CCMenuItemSpriteExtra::create(
+            ButtonSprite::create("PALETTE 1",92,0,.48f,true,"goldFont.fnt","GJ_button_01.png",22.f),
+            this,menu_selector(JideEditorUI::onNextPalette)
+        );
         prev->setPosition({34,24}); next->setPosition({W-34,24});
         previewButton->setPosition({W*.5f,24});
         cancelButton->setPosition({W*.5f-54,24});
         confirmButton->setPosition({W*.5f+54,24});
+        ambienceButton->setPosition({W*.5f-65,56});
+        paletteButton->setPosition({W*.5f+65,56});
         menu->addChild(prev);menu->addChild(next);
         menu->addChild(previewButton); menu->addChild(cancelButton); menu->addChild(confirmButton);
+        menu->addChild(ambienceButton); menu->addChild(paletteButton);
         cancelButton->setVisible(false); confirmButton->setVisible(false);
         // Keep controls in the panel's local coordinate space.
         // A separate menu positioned at panel->getPosition() offsets every
@@ -649,6 +676,23 @@ class $modify(JideEditorUI, EditorUI) {
     void onPrev(CCObject*) {g_style=(g_style+STYLE_COUNT-1)%STYLE_COUNT;refresh();}
     void onNext(CCObject*) {g_style=(g_style+1)%STYLE_COUNT;refresh();}
 
+    void onToggleAmbience(CCObject* sender) {
+        g_ambience = !g_ambience;
+        if (auto item = typeinfo_cast<CCMenuItemSpriteExtra*>(sender)) {
+            item->setNormalImage(ButtonSprite::create(g_ambience ? "AMBIENCE ON" : "AMBIENCE OFF",104,0,.48f,true,"goldFont.fnt","GJ_button_01.png",22.f));
+        }
+        if (m_fields->previewObjects && m_fields->previewObjects->count()) onCancelPreview(nullptr);
+    }
+
+    void onNextPalette(CCObject* sender) {
+        g_palette = (g_palette + 1) % 4;
+        static char const* names[] = {"PALETTE 1","PALETTE 2","PALETTE 3","PALETTE 4"};
+        if (auto item = typeinfo_cast<CCMenuItemSpriteExtra*>(sender)) {
+            item->setNormalImage(ButtonSprite::create(names[g_palette],92,0,.48f,true,"goldFont.fnt","GJ_button_01.png",22.f));
+        }
+        if (m_fields->previewObjects && m_fields->previewObjects->count()) onCancelPreview(nullptr);
+    }
+
     void onPreview(CCObject*) {
         if (!isValidJideKey(Mod::get()->getSavedValue<std::string>("activation-key",""))) {
             m_fields->accessPanel->setVisible(true);
@@ -686,11 +730,20 @@ class $modify(JideEditorUI, EditorUI) {
         }
         m_fields->previewObjects = CCArray::createWithArray(created);
         auto const& st = STYLES[g_style];
+        static ccColor3B palettes[4][3] = {
+            {{34,39,93},{91,104,196},{164,184,255}},
+            {{18,83,91},{42,163,159},{143,244,224}},
+            {{91,43,29},{187,87,47},{255,185,105}},
+            {{48,53,61},{118,128,139},{216,225,232}}
+        };
+        auto mainColor = palettes[g_palette][0];
+        auto detailColor = palettes[g_palette][1];
+        auto glowColor = palettes[g_palette][2];
         for (auto obj : CCArrayExt<GameObject*>(m_fields->previewObjects)) {
             if (!obj) continue;
-            obj->setObjectColor(st.main);
-            obj->setChildColor(st.detail);
-            obj->setGlowColor(st.accent);
+            obj->setObjectColor(mainColor);
+            obj->setChildColor(detailColor);
+            obj->setGlowColor(glowColor);
             obj->updateObjectEditorColor();
             obj->setOpacity(145);
         }

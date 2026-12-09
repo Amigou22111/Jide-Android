@@ -345,6 +345,35 @@ std::vector<Deco> buildDecoration(CCArray* selected, JideStyle const& st) {
     }
     if (!validCount) return out;
 
+    // Build a coarse occupancy map from the actual selected object positions.
+    // This lets the generated frame follow concave / stepped EDL structures
+    // instead of treating every selection as one large rectangle.
+    std::unordered_set<long long> occupied;
+    for (auto raw : CCArrayExt<GameObject*>(selected)) {
+        if (!raw || raw->m_isTrigger) continue;
+        auto p = raw->getPosition();
+        auto gx = static_cast<int>(std::lround(p.x / 30.f));
+        auto gy = static_cast<int>(std::lround(p.y / 30.f));
+        long long key = (static_cast<long long>(gx) << 32) ^ static_cast<unsigned int>(gy);
+        occupied.insert(key);
+    }
+    auto hasCell = [&occupied](int x, int y) {
+        long long key = (static_cast<long long>(x) << 32) ^ static_cast<unsigned int>(y);
+        return occupied.find(key) != occupied.end();
+    };
+    unsigned edgeCount = 0;
+    for (auto raw : CCArrayExt<GameObject*>(selected)) {
+        if (!raw || raw->m_isTrigger || edgeCount >= 320) continue;
+        auto p = raw->getPosition();
+        int gx = static_cast<int>(std::lround(p.x / 30.f));
+        int gy = static_cast<int>(std::lround(p.y / 30.f));
+        constexpr float cell = 30.f;
+        if (!hasCell(gx, gy + 1)) { push(out, 468, p.x, p.y + cell*.5f, 0.f, .82f, .52f, 2); ++edgeCount; }
+        if (!hasCell(gx, gy - 1) && edgeCount < 320) { push(out, 468, p.x, p.y - cell*.5f, 180.f, .82f, .52f, 2); ++edgeCount; }
+        if (!hasCell(gx + 1, gy) && edgeCount < 320) { push(out, 468, p.x + cell*.5f, p.y, 90.f, .52f, .82f, 2); ++edgeCount; }
+        if (!hasCell(gx - 1, gy) && edgeCount < 320) { push(out, 468, p.x - cell*.5f, p.y, 270.f, .52f, .82f, 2); ++edgeCount; }
+    }
+
     // One coherent, hand-authored composition around the selection bounds.
     // Object IDs are regular GD decoration objects, not arbitrary gameplay blocks.
     float pad = 18.f;

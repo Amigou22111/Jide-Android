@@ -45,6 +45,7 @@ bool g_ambience = true;
 bool g_cameraEnabled = true;
 bool g_waterEnabled = true;
 size_t g_palette = 0;
+int g_detailLevel = 2;
 
 std::string num(float v) {
     auto s = fmt::format("{:.2f}", v);
@@ -78,202 +79,204 @@ std::vector<Deco> buildDecoration(CCArray* selected, JideStyle const& st) {
     std::vector<Deco> out;
     if (!selected || selected->count() == 0) return out;
 
-    float minX = 1e9f, minY = 1e9f, maxX = -1e9f, maxY = -1e9f;
-    unsigned validCount = 0;
-    for (auto raw : CCArrayExt<GameObject*>(selected)) {
-        if (!raw || raw->m_isTrigger) continue; // Accept EDL-built decoration structures too.
-        auto r = raw->getObjectRect();
-        auto p = raw->getPosition();
-        float l = r.size.width > 0.f ? r.origin.x : p.x - 15.f;
-        float b = r.size.height > 0.f ? r.origin.y : p.y - 15.f;
-        float rr = r.size.width > 0.f ? r.origin.x + r.size.width : p.x + 15.f;
-        float t = r.size.height > 0.f ? r.origin.y + r.size.height : p.y + 15.f;
-        minX = std::min(minX, l); minY = std::min(minY, b);
-        maxX = std::max(maxX, rr); maxY = std::max(maxY, t);
-        ++validCount;
-    }
-    if (!validCount) return out;
-
-    // Build a coarse occupancy map from the actual selected object positions.
-    // This lets the generated frame follow concave / stepped EDL structures
-    // instead of treating every selection as one large rectangle.
+    struct Cell { GameObject* object; float x; float y; int gx; int gy; };
+    std::vector<Cell> cells;
+    float minX=1e9f,minY=1e9f,maxX=-1e9f,maxY=-1e9f;
     std::unordered_set<unsigned long long> occupied;
+    auto key=[](int x,int y)->unsigned long long {
+        return (static_cast<unsigned long long>(static_cast<unsigned int>(x))<<32) |
+            static_cast<unsigned int>(y);
+    };
     for (auto raw : CCArrayExt<GameObject*>(selected)) {
         if (!raw || raw->m_isTrigger) continue;
-        auto p = raw->getPosition();
-        auto gx = static_cast<int>(std::lround(p.x / 30.f));
-        auto gy = static_cast<int>(std::lround(p.y / 30.f));
-        unsigned long long key = (static_cast<unsigned long long>(static_cast<unsigned int>(gx)) << 32) | static_cast<unsigned int>(gy);
-        occupied.insert(key);
+        auto p=raw->getPosition();
+        auto r=raw->getObjectRect();
+        float l=r.size.width>0.f?r.origin.x:p.x-15.f;
+        float b=r.size.height>0.f?r.origin.y:p.y-15.f;
+        float rr=r.size.width>0.f?r.origin.x+r.size.width:p.x+15.f;
+        float t=r.size.height>0.f?r.origin.y+r.size.height:p.y+15.f;
+        minX=std::min(minX,l); minY=std::min(minY,b);
+        maxX=std::max(maxX,rr); maxY=std::max(maxY,t);
+        int gx=static_cast<int>(std::lround(p.x/30.f));
+        int gy=static_cast<int>(std::lround(p.y/30.f));
+        cells.push_back({raw,p.x,p.y,gx,gy});
+        occupied.insert(key(gx,gy));
     }
-    auto hasCell = [&occupied](int x, int y) {
-        unsigned long long key = (static_cast<unsigned long long>(static_cast<unsigned int>(x)) << 32) | static_cast<unsigned int>(y);
-        return occupied.find(key) != occupied.end();
-    };
-    unsigned edgeCount = 0;
-    for (auto raw : CCArrayExt<GameObject*>(selected)) {
-        if (!raw || raw->m_isTrigger || edgeCount >= 320) continue;
-        auto p = raw->getPosition();
-        int gx = static_cast<int>(std::lround(p.x / 30.f));
-        int gy = static_cast<int>(std::lround(p.y / 30.f));
-        constexpr float cell = 30.f;
-        // Use the actual matching outline pieces: horizontal caps and vertical pillars.
-        if (!hasCell(gx, gy + 1)) { push(out, 468, p.x, p.y + cell*.5f, 0.f, 1.f, 1.f, 2); ++edgeCount; }
-        if (!hasCell(gx, gy - 1) && edgeCount < 320) { push(out, 468, p.x, p.y - cell*.5f, 180.f, 1.f, 1.f, 2); ++edgeCount; }
-        if (!hasCell(gx + 1, gy) && edgeCount < 320) { push(out, 471, p.x + cell*.5f, p.y, 90.f, 1.f, 1.f, 2); ++edgeCount; }
-        if (!hasCell(gx - 1, gy) && edgeCount < 320) { push(out, 471, p.x - cell*.5f, p.y, 270.f, 1.f, 1.f, 2); ++edgeCount; }
-    }
+    if(cells.empty()) return out;
 
-    // One coherent, hand-authored composition around the selection bounds.
-    // Object IDs are regular GD decoration objects, not arbitrary gameplay blocks.
-    float pad = 18.f;
-    float left = minX - pad, right = maxX + pad;
-    float bottom = minY - pad, top = maxY + pad;
-    float width = std::max(30.f, right-left);
-    float height = std::max(30.f, top-bottom);
-    float cx = (left+right)*.5f, cy = (bottom+top)*.5f;
-    float scale = std::clamp(std::min(width,height)/120.f, .55f, 1.65f);
+    float width=std::max(30.f,maxX-minX);
+    float height=std::max(30.f,maxY-minY);
+    float cx=(minX+maxX)*.5f, cy=(minY+maxY)*.5f;
+    float unit=30.f;
+    float scale=std::clamp(std::min(width,height)/150.f,.55f,1.35f);
+    auto has=[&](int x,int y){return occupied.find(key(x,y))!=occupied.end();};
 
-    // Thin perimeter rails with deliberate corner anchors.
-    int railSegments = std::clamp(static_cast<int>(std::ceil(width/60.f)), 1, 8);
-    for (int i=0; i<railSegments; ++i) {
-        float x = left + (i+.5f)*width/railSegments;
-        push(out, 468, x, top, 0.f, std::max(.7f,width/railSegments/30.f), .72f, 1);
-        push(out, 468, x, bottom, 180.f, std::max(.7f,width/railSegments/30.f), .72f, 1);
-    }
-    int sideSegments = std::clamp(static_cast<int>(std::ceil(height/60.f)), 1, 6);
-    for (int i=0; i<sideSegments; ++i) {
-        float y = bottom + (i+.5f)*height/sideSegments;
-        push(out, 468, right, y, 90.f, .72f, std::max(.7f,height/sideSegments/30.f), 1);
-        push(out, 468, left, y, 270.f, .72f, std::max(.7f,height/sideSegments/30.f), 1);
+    // Trace the real silhouette of the selection. Only exposed sides receive
+    // trim, so stepped and EDL-created structures keep their actual shape.
+    unsigned edgeBudget=520;
+    for(auto const& c:cells) {
+        if(edgeBudget<4) break;
+        if(!has(c.gx,c.gy+1)) {
+            push(out,468,c.x,c.y+unit*.5f,0.f,1.f,.72f,1); --edgeBudget;
+        }
+        if(!has(c.gx,c.gy-1)) {
+            push(out,468,c.x,c.y-unit*.5f,180.f,1.f,.72f,1); --edgeBudget;
+        }
+        if(!has(c.gx+1,c.gy)) {
+            push(out,471,c.x+unit*.5f,c.y,90.f,.72f,1.f,1); --edgeBudget;
+        }
+        if(!has(c.gx-1,c.gy)) {
+            push(out,471,c.x-unit*.5f,c.y,270.f,.72f,1.f,1); --edgeBudget;
+        }
     }
 
-    // Discrete spike accents are decorative objects, not collision hazards.
-    // They sit just outside the selected footprint and are separated to avoid clutter.
-    int spikeCount = std::clamp(static_cast<int>(width / 150.f), 2, 6);
-    for (int i = 0; i < spikeCount; ++i) {
-        float x = left + width * (i + 1.f) / (spikeCount + 1.f);
-        int spikeID = (i % 2 == 0) ? 20 : 21;
-        push(out, spikeID, x, bottom - 9.f * scale, 0.f, .62f * scale, .62f * scale, 3);
+    // Structural anchors are placed at actual silhouette corners rather than
+    // at four arbitrary corners of the bounding rectangle.
+    std::vector<CCPoint> corners;
+    for(auto const& c:cells) {
+        int exposed=(has(c.gx,c.gy+1)?0:1)+(has(c.gx,c.gy-1)?0:1)+
+            (has(c.gx+1,c.gy)?0:1)+(has(c.gx-1,c.gy)?0:1);
+        if(exposed>=2) corners.push_back({c.x,c.y});
+    }
+    if(corners.size()>32) {
+        std::vector<CCPoint> reduced;
+        for(size_t i=0;i<corners.size();i+=std::max<size_t>(1,corners.size()/24))
+            reduced.push_back(corners[i]);
+        corners.swap(reduced);
     }
 
-    // Four corner anchors and a controlled rhythm of small highlights.
-    int anchor = st.motif==4 ? 229 : (st.motif==3 ? 85 : 236);
-    float anchorScale = .62f*scale;
-    push(out, anchor, left, top, 0.f, anchorScale, anchorScale, 3);
-    push(out, anchor, right, top, 90.f, anchorScale, anchorScale, 3);
-    push(out, anchor, right, bottom, 180.f, anchorScale, anchorScale, 3);
-    push(out, anchor, left, bottom, 270.f, anchorScale, anchorScale, 3);
-
-    int nodes = std::clamp(static_cast<int>(width/72.f), 1, 7);
-    for (int i=1; i<=nodes; ++i) {
-        float x = left + width * i / (nodes+1);
-        push(out, (i%2) ? 50 : 51, x, top, 0.f, .42f*scale, .42f*scale, 4);
-        push(out, 1887, x, bottom, 0.f, .30f*scale, .30f*scale, 4);
+    int anchorId=st.motif==4?229:(st.motif==3?85:236);
+    for(size_t i=0;i<corners.size();++i) {
+        auto p=corners[i];
+        push(out,anchorId,p.x,p.y,static_cast<float>((i%4)*90),.42f*scale,.42f*scale,3);
     }
 
-    // A distinct decorative grammar for each visual family.
-    switch (st.motif) {
-        case 0: // COSMOS / HALO — orbital rings and satellites
-            push(out, 236, cx, top+15.f*scale, 0.f, .72f*scale, .72f*scale, 3);
-            push(out, 405, cx, bottom-14.f*scale, 0.f, .58f*scale, .58f*scale, 3);
-            push(out, 1888, left-7.f*scale, cy, 0.f, .48f*scale, .48f*scale, 4);
-            push(out, 1888, right+7.f*scale, cy, 0.f, .48f*scale, .48f*scale, 4);
-            break;
-        case 1: // FRACTURE / EMBER — blades and thorn clusters
-            push(out, 18, left+width*.25f, top+14.f*scale, 0.f, .55f*scale, .55f*scale, 3);
-            push(out, 19, cx, top+17.f*scale, 0.f, .62f*scale, .62f*scale, 3);
-            push(out, 20, right-width*.25f, top+14.f*scale, 0.f, .55f*scale, .55f*scale, 3);
-            push(out, 185, cx, bottom-14.f*scale, 90.f, .60f*scale, .60f*scale, 3);
-            break;
-        case 2: // AURORA / AQUAMARINE — flowing waves and soft lights
-            push(out, 157, cx, top+12.f*scale, 0.f, std::max(.8f,width/90.f), .70f*scale, 2);
-            push(out, 129, left-10.f*scale, cy+height*.18f, 0.f, .52f*scale, .52f*scale, 2);
-            push(out, 130, right+10.f*scale, cy+height*.18f, 0.f, .52f*scale, .52f*scale, 2);
-            push(out, 1887, cx, bottom-12.f*scale, 0.f, .45f*scale, .45f*scale, 4);
-            break;
-        case 3: // CIRCUIT / MONOLITH — pipes, connectors and hardware
-            push(out, 237, cx, top+13.f*scale, 0.f, std::max(.8f,width/90.f), .62f*scale, 3);
-            push(out, 238, left, cy, 0.f, .62f*scale, .62f*scale, 3);
-            push(out, 238, right, cy, 90.f, .62f*scale, .62f*scale, 3);
-            push(out, 87, cx, bottom-14.f*scale, 0.f, .62f*scale, .62f*scale, 3);
-            break;
-        case 4: // GLACIER — crystalline pipes and ice facets
-            push(out, 231, cx, top+13.f*scale, 0.f, .78f*scale, .78f*scale, 3);
-            push(out, 177, left-10.f*scale, cy, 90.f, .62f*scale, .62f*scale, 3);
-            push(out, 178, right+10.f*scale, cy, 270.f, .62f*scale, .62f*scale, 3);
-            push(out, 179, cx, bottom-13.f*scale, 0.f, .70f*scale, .70f*scale, 3);
-            break;
-        case 6: // ANNIHILATED — broken shard clusters and hard-cut accents
-            for (int i = 0; i < 5; ++i) {
-                float t = (i + 1.f) / 6.f;
-                float x = left + width * t;
-                float y = (i % 2 == 0) ? top + 18.f * scale : bottom - 18.f * scale;
-                push(out, (i % 2 == 0) ? 18 : 19, x, y, (i % 2 == 0) ? 18.f : 162.f, .58f * scale, .72f * scale, 4);
-                push(out, 20, x + (i % 2 == 0 ? 9.f : -9.f) * scale, y + (i % 2 == 0 ? 10.f : -10.f) * scale, 0.f, .32f * scale, .32f * scale, 5);
+    // Build a repeatable visual grammar for each preset. These are composed
+    // from separate rails, nodes, shards, rings and support details; they are
+    // not a recolor of one shared rectangle.
+    int rhythm=std::clamp(static_cast<int>(width/72.f),2,18);
+    switch(st.motif) {
+        case 0: // COSMOS / HALO: orbital stations connected by fine rails.
+            for(int i=0;i<rhythm;i++) {
+                float x=minX+width*(i+.5f)/rhythm;
+                float y=cy+std::sin(i*.82f)*std::min(16.f,height*.18f);
+                push(out,236,x,y,0.f,.44f*scale,.44f*scale,3);
+                push(out,1888,x+13.f*scale,y+10.f*scale,0.f,.24f*scale,.24f*scale,4);
+                if(i) push(out,468,x- width/rhythm*.5f,y,0.f,
+                    std::max(.45f,width/rhythm/30.f),.24f*scale,2);
             }
-            push(out, 85, left, cy, 0.f, .5f * scale, .5f * scale, 4);
-            push(out, 85, right, cy, 180.f, .5f * scale, .5f * scale, 4);
+            push(out,405,cx,cy,0.f,.7f*scale,.7f*scale,3);
             break;
-        case 7: // NINE CIRCLES — a measured row of repeated ring motifs
-            for (int i = 0; i < 9; ++i) {
-                float x = left + width * (i + .5f) / 9.f;
-                float y = (i % 2 == 0) ? top + 15.f * scale : bottom - 15.f * scale;
-                float sz = (i % 3 == 0) ? .58f : .40f;
-                push(out, (i % 2 == 0) ? 50 : 51, x, y, 0.f, sz * scale, sz * scale, 4);
-                push(out, 1887, x, cy, 0.f, .24f * scale, .24f * scale, 5);
+        case 1: // FRACTURE / EMBER: offset blades, sparks and broken diagonals.
+        case 6:
+            for(int i=0;i<rhythm;i++) {
+                float x=minX+width*(i+.5f)/rhythm;
+                float y=(i%2?maxY:minY)+(i%2?1.f:-1.f)*12.f*scale;
+                push(out,(i%2)?18:19,x,y,(i%2)?155.f:25.f,.58f*scale,.78f*scale,3);
+                push(out,20,x+((i%2)?-9.f:9.f)*scale,y+9.f*scale,0.f,.25f*scale,.25f*scale,4);
+                if(i%2==0) push(out,1887,x,y+18.f*scale,0.f,.2f*scale,.2f*scale,5);
             }
-            push(out, 236, cx, cy, 0.f, .7f * scale, .7f * scale, 3);
+            push(out,85,minX,cy,45.f,.6f*scale,.6f*scale,3);
+            push(out,85,maxX,cy,135.f,.6f*scale,.6f*scale,3);
             break;
-        default: // VOIDLINE — restrained outline and pin-light details
-            push(out, 467, cx, cy, 0.f, std::max(.8f,width/30.f), std::max(.8f,height/30.f), 0);
-            push(out, 50, cx, top+10.f*scale, 0.f, .35f*scale, .35f*scale, 4);
-            push(out, 50, cx, bottom-10.f*scale, 0.f, .35f*scale, .35f*scale, 4);
+        case 2: // AURORA / AQUAMARINE: flowing wave ribbons and light nodes.
+            for(int i=0;i<=rhythm*2;i++) {
+                float t=static_cast<float>(i)/(rhythm*2);
+                float x=minX+width*t;
+                float y=cy+std::sin(t*6.28318f*1.35f)*std::min(height*.22f,24.f);
+                push(out,(i%2)?1887:1888,x,y,0.f,(i%3==0?.34f:.22f)*scale,
+                    (i%3==0?.34f:.22f)*scale,4);
+                if(i%2==0) push(out,157,x,y-8.f*scale,0.f,.48f*scale,.28f*scale,2);
+            }
+            push(out,129,minX-8.f*scale,cy,0.f,.48f*scale,.48f*scale,3);
+            push(out,130,maxX+8.f*scale,cy,0.f,.48f*scale,.48f*scale,3);
             break;
-    }
-    if (g_ambience) {
-        int particles = std::clamp(static_cast<int>(width / 34.f), 4, 18);
-        for (int i = 0; i < particles; ++i) {
-            float t = (i + 1.f) / (particles + 1.f);
-            float x = left + width * t;
-            float y = (i % 2 == 0) ? top + 27.f * scale : bottom - 25.f * scale;
-            float size = (i % 3 == 0) ? .34f : .22f;
-            push(out, (i % 2 == 0) ? 1887 : 1888, x, y, (i * 37) % 360, size * scale, size * scale, 5);
-        }
-        push(out, 50, left - 12.f * scale, cy + height * .28f, 0.f, .28f * scale, .28f * scale, 5);
-        push(out, 50, right + 12.f * scale, cy - height * .28f, 0.f, .28f * scale, .28f * scale, 5);
+        case 3: // CIRCUIT / MONOLITH: bus rails, evenly spaced ports and braces.
+            for(int row=-1;row<=1;row+=2) {
+                float y=cy+row*std::min(height*.28f,24.f);
+                push(out,468,minX,y,0.f,std::max(.8f,width/30.f),.38f*scale,2);
+                for(int i=0;i<=rhythm;i++) {
+                    float x=minX+width*i/rhythm;
+                    push(out,50,x,y,0.f,.3f*scale,.3f*scale,4);
+                    if(i%2==0) push(out,238,x,y-row*7.f*scale,90.f,.34f*scale,.34f*scale,3);
+                }
+            }
+            push(out,237,cx,maxY+12.f*scale,0.f,std::max(.8f,width/90.f),.55f*scale,3);
+            push(out,87,cx,minY-12.f*scale,0.f,.62f*scale,.62f*scale,3);
+            break;
+        case 4: // ANTARCTIC: crystal clusters and layered ice facets.
+            for(int i=0;i<rhythm;i++) {
+                float x=minX+width*(i+.5f)/rhythm;
+                float y=(i%2)?maxY+12.f*scale:minY-12.f*scale;
+                push(out,229,x,y,(i%2)?0.f:180.f,.55f*scale,.8f*scale,3);
+                push(out,177,x-8.f*scale,cy,90.f,.28f*scale,.48f*scale,3);
+                push(out,178,x+8.f*scale,cy,270.f,.28f*scale,.48f*scale,3);
+                push(out,1888,x,y+(i%2?8.f:-8.f)*scale,0.f,.2f*scale,.2f*scale,5);
+            }
+            push(out,231,cx,maxY+18.f*scale,0.f,.75f*scale,.75f*scale,4);
+            break;
+        case 7: // NINE CIRCLES: layered ring sequence with a continuous pulse line.
+            for(int i=0;i<9;i++) {
+                float t=(i+.5f)/9.f;
+                float x=minX+width*t;
+                float y=cy+((i%2)?1.f:-1.f)*std::min(height*.2f,20.f);
+                float s=(i%3==0?.68f:.43f)*scale;
+                push(out,236,x,y,0.f,s,s,3);
+                push(out,50,x,y,0.f,.22f*scale,.22f*scale,4);
+                push(out,1887,x,cy,0.f,.2f*scale,.2f*scale,5);
+            }
+            push(out,468,cx,cy,0.f,std::max(.8f,width/30.f),.18f*scale,2);
+            break;
+        default: // VOIDLINE and clean styles: broken rails and sparse pin lights.
+            for(int i=0;i<rhythm;i++) {
+                float x=minX+width*(i+.5f)/rhythm;
+                if(i%2==0) push(out,468,x,maxY+9.f*scale,0.f,
+                    std::max(.55f,width/rhythm/30.f),.32f*scale,2);
+                push(out,50,x,cy,0.f,.24f*scale,.24f*scale,4);
+            }
+            push(out,467,cx,cy,0.f,std::max(.8f,width/30.f),std::max(.8f,height/30.f),0);
+            break;
     }
 
-    if (g_cameraEnabled) {
-        // Native 2.2 camera triggers: zoom cue at the entrance and restore at exit.
-        push(out, 1913, left, cy, 0.f, 1.f, 1.f, 6,
-            ",10,0.35,371,1.12");
-        push(out, 1916, cx, cy, 0.f, 1.f, 1.f, 6,
-            ",10,0.45,28,0,29,-12");
-        push(out, 1913, right, cy, 0.f, 1.f, 1.f, 6,
-            ",10,0.35,371,1.0");
+    // Add small insets at selected structural cells. Their spacing is
+    // deterministic, so repeated preview/apply operations produce the same layout.
+    int stride=std::max(1,static_cast<int>(cells.size()/(g_detailLevel==0?10:(g_detailLevel==1?24:42))));
+    for(size_t i=0;i<cells.size();i+=stride) {
+        auto const& c=cells[i];
+        int pattern=static_cast<int>((i*7+static_cast<size_t>(st.motif)*3)%4);
+        if(pattern==0) push(out,50,c.x,c.y,.0f,.22f*scale,.22f*scale,4);
+        else if(pattern==1) push(out,51,c.x,c.y,45.f,.2f*scale,.2f*scale,4);
+        else if(pattern==2) push(out,1887,c.x+7.f*scale,c.y+7.f*scale,0.f,.18f*scale,.18f*scale,5);
     }
 
-    if (g_waterEnabled) {
-        // Waterline dressing: alternating water tiles and bubbles beneath the
-        // selected section, plus a native Shock Wave trigger as the drop cue.
-        int waterTiles = std::clamp(static_cast<int>(width / 30.f), 3, 24);
-        for (int i = 0; i < waterTiles; ++i) {
-            float x = left + (i + .5f) * width / waterTiles;
-            push(out, (i % 2) ? 419 : 420, x, bottom - 30.f * scale, 0.f,
-                std::max(.55f, width / waterTiles / 30.f), .72f * scale, 5);
+    if(g_ambience) {
+        int particles=g_detailLevel==0?0:std::clamp(static_cast<int>(width/(g_detailLevel==1?58.f:34.f)),4,28);
+        for(int i=0;i<particles;i++) {
+            float t=(i+.5f)/particles;
+            float x=minX+width*t;
+            float y=cy+std::sin(t*9.42f+st.motif)*std::min(height*.32f,28.f);
+            push(out,(i%2)?1887:1888,x,y,0.f,.2f*scale,.2f*scale,5);
         }
-        for (int i = 0; i < std::min(12, waterTiles); ++i) {
-            float x = left + (i + .5f) * width / std::min(12, waterTiles);
-            float y = bottom - (48.f + (i % 3) * 13.f) * scale;
-            push(out, (i % 2) ? 50 : 51, x, y, 0.f, .20f * scale, .20f * scale, 5);
+    }
+
+    if(g_cameraEnabled) {
+        push(out,1913,minX,cy,0.f,1.f,1.f,6,",10,0.35,371,1.10");
+        push(out,1916,cx,cy,0.f,1.f,1.f,6,",10,0.45,28,0,29,-8");
+        push(out,1913,maxX,cy,0.f,1.f,1.f,6,",10,0.35,371,1.0");
+    }
+    if(g_waterEnabled) {
+        int count=std::clamp(static_cast<int>(width/38.f),3,18);
+        for(int i=0;i<count;i++) {
+            float x=minX+width*(i+.5f)/count;
+            push(out,(i%2)?419:420,x,minY-28.f*scale,0.f,
+                std::max(.55f,width/count/30.f),.62f*scale,5);
+            if(i%2==0) push(out,50,x,minY-45.f*scale,0.f,.18f*scale,.18f*scale,5);
         }
-        push(out, 2905, cx, bottom - 30.f * scale, 0.f, 1.f, 1.f, 6,
+        push(out,2905,cx,minY-28.f*scale,0.f,1.f,1.f,6,
             ",175,0.8,176,0.28,180,0.5,179,0.7,181,0.12,182,0.45,177,0,512,0.9");
     }
     return out;
 }
-
 CCLabelBMFont* label(char const* text, float scale, ccColor3B color) {
     auto l = CCLabelBMFont::create(text, "bigFont.fnt");
     if (l) { l->setScale(scale); l->setColor(color); }
@@ -489,11 +492,15 @@ class $modify(JideEditorUI, EditorUI) {
             ButtonSprite::create(g_ambience?"AMBIENCE  ON":"AMBIENCE  OFF",142,0,.52f,true,"goldFont.fnt",g_ambience?"GJ_button_01.png":"GJ_button_05.png",24.f),
             this,menu_selector(JideEditorUI::onToggleAmbience));
         auto paletteButton=CCMenuItemSpriteExtra::create(
-            ButtonSprite::create("CHANGE PALETTE",142,0,.52f,true,"goldFont.fnt","GJ_button_01.png",24.f),
+            ButtonSprite::create("PALETTE",104,0,.48f,true,"goldFont.fnt","GJ_button_01.png",22.f),
             this,menu_selector(JideEditorUI::onNextPalette));
-        ambienceButton->setPosition({W*.5f-78.f,52.f});
-        paletteButton->setPosition({W*.5f+78.f,52.f});
-        decorOptions->addChild(ambienceButton); decorOptions->addChild(paletteButton);
+        auto detailButton=CCMenuItemSpriteExtra::create(
+            ButtonSprite::create("DETAIL  MED",104,0,.48f,true,"goldFont.fnt","GJ_button_01.png",22.f),
+            this,menu_selector(JideEditorUI::onDetailLevel));
+        ambienceButton->setPosition({W*.5f-140.f,52.f});
+        paletteButton->setPosition({W*.5f,52.f});
+        detailButton->setPosition({W*.5f+140.f,52.f});
+        decorOptions->addChild(ambienceButton); decorOptions->addChild(paletteButton); decorOptions->addChild(detailButton);
 
         auto cameraTitle=label("CAMERA MOVEMENT",.22f,{135,162,181});
         if(cameraTitle){cameraTitle->setPosition({W*.5f,80.f});cameraOptions->addChild(cameraTitle);}
@@ -680,6 +687,14 @@ class $modify(JideEditorUI, EditorUI) {
             item->setNormalImage(ButtonSprite::create(g_ambience ? "AMBIENCE  ON" : "AMBIENCE  OFF",142,0,.52f,true,"goldFont.fnt",g_ambience ? "GJ_button_01.png" : "GJ_button_05.png",24.f));
         }
         if (m_fields->previewObjects && m_fields->previewObjects->count()) onCancelPreview(nullptr);
+    }
+
+    void onDetailLevel(CCObject* sender) {
+        g_detailLevel=(g_detailLevel+1)%3;
+        static char const* names[]={"DETAIL  LOW","DETAIL  MED","DETAIL  HIGH"};
+        if(auto item=typeinfo_cast<CCMenuItemSpriteExtra*>(sender))
+            item->setNormalImage(ButtonSprite::create(names[g_detailLevel],104,0,.48f,true,"goldFont.fnt","GJ_button_01.png",22.f));
+        if(m_fields->previewObjects && m_fields->previewObjects->count()) onCancelPreview(nullptr);
     }
 
     void onNextPalette(CCObject* sender) {

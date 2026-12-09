@@ -870,7 +870,7 @@ class $modify(JideHelloLayer, MenuLayer) {
             "01  Open a level in the editor",
             "02  Select the blocks you want to decorate",
             "03  Tap the floating JIDE button",
-            "04  Preview a style, then press BUILD"
+            "04  Preview a style, then press APPLY"
         };
         for(int i=0;i<4;i++){
             auto line=CCLabelBMFont::create(steps[i],"bigFont.fnt");

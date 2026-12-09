@@ -421,7 +421,6 @@ class $modify(JideMenuLayer, MenuLayer) {
     void onCloseKey(CCObject*) {
         auto p = m_fields->panel;
         p->stopAllActions();
-        p->runAction(CCSequence::create(CCFadeTo::create(.14f,0), CCCallFunc::create(p, callfunc_selector(CCNode::setVisible)), nullptr));
         p->setVisible(false);
     }
 };

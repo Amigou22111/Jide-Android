@@ -1,25 +1,37 @@
-# Jide 0.5.2
+# Jide 0.6.0
 
 Jide is an offline Geometry Dash editor decoration tool for Geode.
 
-## Android editor workflow
+## First launch
 
-1. Open a level in the editor.
-2. Select the gameplay blocks or structures to decorate.
-3. Tap the floating **J** button.
-4. Switch between the ten built-in visual styles.
-5. Press **BUILD DECORATION**.
+1. A short JIDE HELLO animation appears once.
+2. A Quick Start guide follows the animation.
+3. Open a level in the editor and select the structure you want to decorate.
+4. Tap the floating J button to open Decoration Studio.
+5. Enter one of the supplied JIDE activation keys once to unlock the studio on this device.
 
-Jide places actual Geometry Dash decoration objects around the selected structure. The generated pieces are colored to match the chosen style, selected after placement, and grouped into one undo action. The generator is deterministic and works offline; it does not require an API key or network connection.
+## Decoration workflow
 
-## Built-in styles
+1. Select the gameplay blocks or structure to use as the decoration bounds.
+2. Open JIDE using the floating editor button.
+3. Browse the ten styles. The preview changes to show the selected style's visual grammar.
+4. Press BUILD DECORATION to place the composition around the selection.
+5. Use the normal GD Undo command to revert the generated objects.
+
+The generator uses named Geometry Dash decoration object IDs and style-specific compositions rather than placing arbitrary blocks. It runs offline.
+
+## Activation
+
+The mod accepts the 250 keys distributed in `JIDE_KEYS.txt`. Key checking is local and offline. This is a lightweight access gate, not server-side licensing or tamper-proof security; keys embedded in a client mod can be extracted.
+
+## Styles
 
 COSMOS, VOIDLINE, CIRCUIT, FRACTURE, AURORA, GLACIER, AQUAMARINE, EMBER, MONOLITH and HALO.
 
 ## Build targets
 
-GitHub Actions builds Android32, Android64 and Windows64 packages. Android64 is intended for most modern Android devices; Android32 is for devices running a 32-bit Android build.
+GitHub Actions builds Android32, Android64 and Windows64 packages.
 
-## Verification note
+## Verification
 
-A successful CI build confirms that the mod compiles and packages for that target. It does not replace an in-game test on a real Geometry Dash installation.
+A successful CI build confirms compilation and packaging only. It does not prove that the decoration layout looks correct in-game; each target still needs an in-game test.

@@ -8,6 +8,8 @@
 #include <cmath>
 #include <string>
 #include <vector>
+#include <unordered_set>
+#include <cctype>
 
 using namespace geode::prelude;
 
@@ -37,6 +39,264 @@ constexpr JideStyle STYLES[] = {
 constexpr size_t STYLE_COUNT = sizeof(STYLES) / sizeof(STYLES[0]);
 size_t g_style = 0;
 
+bool isValidJideKey(std::string key) {
+    std::transform(key.begin(), key.end(), key.begin(),
+        [](unsigned char ch) { return static_cast<char>(std::toupper(ch)); });
+    static const std::unordered_set<std::string> valid = {
+        "JIDE-FAEY-FL2M-EVPU",
+        "JIDE-EKD5-LMBM-KF4T",
+        "JIDE-E5BJ-SWZD-5M9J",
+        "JIDE-4NNT-TGMB-355E",
+        "JIDE-XQ8Q-PKV4-MW36",
+        "JIDE-YUT2-WHZB-F4XK",
+        "JIDE-278Y-DBXF-X72H",
+        "JIDE-VHG7-YXP4-LVPL",
+        "JIDE-4P3D-42QC-SJME",
+        "JIDE-J3F7-WMQU-5YT7",
+        "JIDE-NRBV-454G-8PBM",
+        "JIDE-P84D-QDA3-Y77U",
+        "JIDE-CNDR-BPK8-VLEY",
+        "JIDE-AHRX-EZN3-98HV",
+        "JIDE-ZF9D-EJY7-2W36",
+        "JIDE-RMAQ-LTR5-BA5E",
+        "JIDE-29CX-VC5G-9MFA",
+        "JIDE-4WCE-RWYC-6BDE",
+        "JIDE-VH88-P9M6-V78R",
+        "JIDE-EVJG-5ZHH-MBM3",
+        "JIDE-HRDK-74RW-Y3TJ",
+        "JIDE-5P2B-6A9X-GQ92",
+        "JIDE-U2BQ-DQDS-LL5K",
+        "JIDE-JXAU-VNCD-2CKL",
+        "JIDE-PNFD-DP7R-8AHY",
+        "JIDE-N5Q3-BJXY-RW6Q",
+        "JIDE-C4EL-EPBK-Z253",
+        "JIDE-CCMR-ZGD3-KDCN",
+        "JIDE-XXR2-VUX9-KCGE",
+        "JIDE-LQ73-ZQGQ-GX37",
+        "JIDE-QJBN-F5CV-VACB",
+        "JIDE-EADE-F943-PS5R",
+        "JIDE-SYXH-C3YC-L73W",
+        "JIDE-GLEM-E8SX-G7CZ",
+        "JIDE-AJPQ-VYDM-W8L6",
+        "JIDE-WL6M-MWDS-6JHM",
+        "JIDE-SRB2-KVDV-3KU5",
+        "JIDE-5JFL-6P6K-X85B",
+        "JIDE-AM6P-TTA7-G7LL",
+        "JIDE-K6CK-TR6R-9LZZ",
+        "JIDE-368M-T3G4-9XWG",
+        "JIDE-5UUN-L7QV-F6AG",
+        "JIDE-JLX8-T7V8-PS6B",
+        "JIDE-ULHG-5PSP-RCDE",
+        "JIDE-297G-PF49-ZGJV",
+        "JIDE-2EU9-NVG5-LVTT",
+        "JIDE-DK7N-4BSJ-8QEZ",
+        "JIDE-FCQW-XZ4D-XW32",
+        "JIDE-YVVL-99MN-JFX6",
+        "JIDE-X3ET-N644-HUMV",
+        "JIDE-23QL-NDHF-EKAK",
+        "JIDE-2PNK-4KF3-XB8D",
+        "JIDE-KS6N-27TR-U3AZ",
+        "JIDE-2UJ6-3MPS-EMNK",
+        "JIDE-Q8CR-Z2S7-NETR",
+        "JIDE-KBQK-J7WL-QCBQ",
+        "JIDE-WKEM-VWNZ-UA76",
+        "JIDE-KMAY-TH39-PGP7",
+        "JIDE-2TTJ-WKB8-EE29",
+        "JIDE-6UXC-SRSS-3CW5",
+        "JIDE-9PRR-JWWT-8LTE",
+        "JIDE-B2PS-A46N-MT59",
+        "JIDE-LXWL-JHQF-NN7Y",
+        "JIDE-5XBL-KNN6-852U",
+        "JIDE-N6RN-J4HM-4D28",
+        "JIDE-TH5B-GCLV-A2MQ",
+        "JIDE-UMH3-WMTV-TCB3",
+        "JIDE-LZGL-NES6-HCUS",
+        "JIDE-DL4U-HZ9G-AE6B",
+        "JIDE-H8F8-DNDD-4P87",
+        "JIDE-PKGJ-785K-2EDH",
+        "JIDE-RMG9-Q9BT-Z5SN",
+        "JIDE-CAAD-F9SA-J8KR",
+        "JIDE-AHLD-E7ZP-RDZ3",
+        "JIDE-TSZK-3AU4-QRTE",
+        "JIDE-7A3T-GZ3F-DXML",
+        "JIDE-NY9K-WBXA-3P8Q",
+        "JIDE-49Q4-WZBA-HNBC",
+        "JIDE-YAZT-FMCG-7PDY",
+        "JIDE-PENV-MJH8-Q7GB",
+        "JIDE-AKYY-Y9CJ-ETXL",
+        "JIDE-J3HP-8VLJ-ZYJT",
+        "JIDE-T4XA-GGM6-KNF9",
+        "JIDE-6LKK-GJ99-XJCE",
+        "JIDE-5HZP-4RDG-DVKH",
+        "JIDE-5ZBG-GK7B-M6XV",
+        "JIDE-Z7XX-6RHG-QYNZ",
+        "JIDE-J4SJ-D2DT-N9RQ",
+        "JIDE-S84V-VT67-HUWU",
+        "JIDE-JA75-UWAD-2E8T",
+        "JIDE-RFKG-BLZ2-V93B",
+        "JIDE-FKHT-AEPF-LAV6",
+        "JIDE-PW85-2QYA-ZE97",
+        "JIDE-RMKG-2Z8U-GGY4",
+        "JIDE-V88B-VBLC-MRFG",
+        "JIDE-HTZC-YUD7-FWC2",
+        "JIDE-C2PA-48KK-8ABT",
+        "JIDE-PFT8-FWS8-7MKA",
+        "JIDE-W3K6-7R2Q-J4UC",
+        "JIDE-9SWQ-NFRE-JFUM",
+        "JIDE-GS7M-JQ3K-RV4B",
+        "JIDE-8HRP-A9T5-BV9D",
+        "JIDE-R2EQ-4EUY-KK3K",
+        "JIDE-HXGF-RFCS-YLXS",
+        "JIDE-JDJZ-PL6V-6GHY",
+        "JIDE-AMJL-WUUF-R294",
+        "JIDE-LA2C-LB55-CYVK",
+        "JIDE-BKMT-UEX4-F8DP",
+        "JIDE-RSXL-KSQH-P6L8",
+        "JIDE-S27W-X28S-7B2M",
+        "JIDE-JZ8B-JQUM-8YWH",
+        "JIDE-2N75-X8QV-R67C",
+        "JIDE-UCLL-9QCV-4XVB",
+        "JIDE-8PS6-TAJE-44R4",
+        "JIDE-RQHG-K8DN-FNTV",
+        "JIDE-DU4V-HB3R-X8A6",
+        "JIDE-A7DB-632N-X4RG",
+        "JIDE-DR5E-2FW7-EW6K",
+        "JIDE-T3CS-MWNW-BHX7",
+        "JIDE-6C6C-LVX4-58VM",
+        "JIDE-WTQZ-95KR-7KAE",
+        "JIDE-SHAU-45XX-HTZ4",
+        "JIDE-WZDC-8UHN-MZ2R",
+        "JIDE-HAFJ-TLKA-SYYQ",
+        "JIDE-YS4J-ZD2E-NDC3",
+        "JIDE-HNW8-LSR5-429A",
+        "JIDE-2UAP-QH8P-BMVY",
+        "JIDE-A4EN-BSQ4-DBFJ",
+        "JIDE-AHWN-5LR8-DUVZ",
+        "JIDE-2UHY-YHDX-7BXF",
+        "JIDE-Q29L-MQ5Q-BXJA",
+        "JIDE-MM5G-5H65-A4J5",
+        "JIDE-VBQ7-QGPB-HYSX",
+        "JIDE-WBYD-WTDM-FG7E",
+        "JIDE-2UYG-626F-HTJR",
+        "JIDE-CQHK-9C89-YLHL",
+        "JIDE-2PGB-T672-EVPA",
+        "JIDE-KHV4-JDW6-93WK",
+        "JIDE-ACZU-EK34-USQZ",
+        "JIDE-XEG3-DFHX-KYK7",
+        "JIDE-F57K-FQYP-8JL5",
+        "JIDE-AV7P-B99V-VVVX",
+        "JIDE-AKFM-YDPC-2RVH",
+        "JIDE-NCKQ-J3A3-3FR9",
+        "JIDE-BGPT-XJRW-3W86",
+        "JIDE-NZZN-9TUV-M2KQ",
+        "JIDE-ZJB9-6NYL-CEBK",
+        "JIDE-7CVS-8M8B-QXGL",
+        "JIDE-TUKA-4P4X-KRKX",
+        "JIDE-49AX-4XFG-59RD",
+        "JIDE-VPNF-V9XG-DKW8",
+        "JIDE-C5FE-29TG-RPUT",
+        "JIDE-TK9F-9EZ8-EETS",
+        "JIDE-7KCH-ULFQ-KP9Z",
+        "JIDE-56EG-BLVA-CDTE",
+        "JIDE-Q45V-TSWT-R6DU",
+        "JIDE-ABBN-BR7X-F4SP",
+        "JIDE-D4D3-4J42-VC96",
+        "JIDE-FWKC-QTHC-GMTS",
+        "JIDE-3TS6-PV5Z-KJ77",
+        "JIDE-YAET-KHXT-5GZR",
+        "JIDE-677B-8KG9-BP8K",
+        "JIDE-MEVN-EUMQ-FUDW",
+        "JIDE-RA7X-XBGG-JFPT",
+        "JIDE-M7F6-MM49-YKBN",
+        "JIDE-J4CZ-B29Y-EHKS",
+        "JIDE-YBF8-7WNA-9YLY",
+        "JIDE-S645-G34Q-4KL5",
+        "JIDE-D2F7-MZJN-V594",
+        "JIDE-6DNT-TD6D-A7G9",
+        "JIDE-TQWL-BKQ7-NR3S",
+        "JIDE-VSGF-7ADW-4END",
+        "JIDE-RXWH-4HY6-4ZSM",
+        "JIDE-QSNM-874G-HCJH",
+        "JIDE-62W5-GQA4-P7LR",
+        "JIDE-R84X-54FC-7DMB",
+        "JIDE-7Z6L-JUY5-PWB9",
+        "JIDE-Y23D-6ME3-3AA8",
+        "JIDE-Q2AA-299N-LYHQ",
+        "JIDE-E6UT-85GM-CTA6",
+        "JIDE-SSDP-XXXR-BCFS",
+        "JIDE-DXME-BYF9-TVXF",
+        "JIDE-XCTT-NHFL-GUJ2",
+        "JIDE-MYCG-F73G-KT4R",
+        "JIDE-GBWZ-7TR8-686H",
+        "JIDE-QW5M-CEG2-CRR2",
+        "JIDE-S8HS-XSSZ-SYMR",
+        "JIDE-7KGE-234L-BNTM",
+        "JIDE-UL3A-5ENH-SUE7",
+        "JIDE-KKQB-35XA-9ERA",
+        "JIDE-DM25-BN5S-YSCC",
+        "JIDE-AZWY-RSJ4-4VLZ",
+        "JIDE-TG6C-BVUQ-BT7Y",
+        "JIDE-9N43-FYN7-4X8T",
+        "JIDE-YYPE-CYPM-3KFA",
+        "JIDE-54DH-KVVL-R45R",
+        "JIDE-G9MK-ALUM-KBFT",
+        "JIDE-VYSC-LQFU-MY8N",
+        "JIDE-EWUN-4SEU-DPL5",
+        "JIDE-SC6M-F87P-Y8SM",
+        "JIDE-2875-YEE6-6LR3",
+        "JIDE-BN6P-S2XG-9VRN",
+        "JIDE-CRPN-NXBH-AA3S",
+        "JIDE-55E6-NFHD-X424",
+        "JIDE-9VVJ-EDX8-XU4H",
+        "JIDE-8LEB-NZ83-U4JM",
+        "JIDE-ZLBB-N8MN-F7JT",
+        "JIDE-ZWW5-7JG3-5BCR",
+        "JIDE-Q4P5-4L4B-DRQ6",
+        "JIDE-ZPS8-J7J7-5ZRP",
+        "JIDE-3SZE-227A-TXWB",
+        "JIDE-S6J8-RDMT-4QZW",
+        "JIDE-GHLB-HQV6-LNP2",
+        "JIDE-GU3H-6DN3-32A8",
+        "JIDE-7V2G-2RXJ-S3BG",
+        "JIDE-FH7C-W2LV-ZARV",
+        "JIDE-QFFD-7TF3-2P4P",
+        "JIDE-SC5E-GD8B-TYQL",
+        "JIDE-LTUZ-N9HJ-CUZL",
+        "JIDE-V4CZ-DGPC-78Y8",
+        "JIDE-SHFG-MC82-AAYG",
+        "JIDE-RULG-DUJ6-HVA4",
+        "JIDE-3CNL-F45G-SNAE",
+        "JIDE-K2EC-3R4R-KAY6",
+        "JIDE-FDW3-7FVG-5XC6",
+        "JIDE-EEQH-HMED-A69F",
+        "JIDE-UL7J-HVBD-4D4V",
+        "JIDE-CMEN-RBAN-BYNK",
+        "JIDE-VQX3-LC6A-CHEK",
+        "JIDE-WEAG-SPK8-DFNM",
+        "JIDE-MCSP-E64E-UB6E",
+        "JIDE-YJZP-RZJB-WQ9V",
+        "JIDE-HT6Q-7LQ9-QWKW",
+        "JIDE-P6NM-L5NC-DH9L",
+        "JIDE-JK3N-XP25-MVE3",
+        "JIDE-X8US-JEZN-FHDB",
+        "JIDE-46AJ-4G7U-6WMD",
+        "JIDE-ZMS7-ZG7M-NR2B",
+        "JIDE-2R9V-6HPM-PC9U",
+        "JIDE-PDQ8-MZQK-HBRR",
+        "JIDE-HVXS-YNE4-TAVE",
+        "JIDE-UWGL-2B7T-E9AE",
+        "JIDE-2TGP-JM4T-39Z3",
+        "JIDE-RSBD-M3YH-7465",
+        "JIDE-N5LY-H2G3-SXV8",
+        "JIDE-WVBA-8246-7VKZ",
+        "JIDE-NLTF-Y7F6-QQQK",
+        "JIDE-LR3L-CQA6-PC5L",
+        "JIDE-JZNW-GR6R-K223",
+        "JIDE-H8HK-QMBC-7AJE"
+    };
+    return valid.contains(key);
+}
+
 std::string num(float v) {
     auto s = fmt::format("{:.2f}", v);
     while (s.size() && s.back() == '0') s.pop_back();
@@ -62,94 +322,103 @@ std::string serialize(std::vector<Deco> const& items) {
 
 // Each family has a different construction grammar; this is geometry placement,
 // not a palette-only tint operation.
+
 std::vector<Deco> buildDecoration(CCArray* selected, JideStyle const& st) {
     std::vector<Deco> out;
-    if (!selected) return out;
+    if (!selected || selected->count() == 0) return out;
 
-    // Build an occupancy map first. Adjacent selected blocks are treated as
-    // one surface, so the generator decorates exposed edges instead of
-    // scattering unrelated objects through the selection.
-    constexpr float CELL = 30.f;
-    auto key = [](int x, int y) -> long long {
-        return (static_cast<long long>(x) << 32) ^ static_cast<unsigned int>(y);
-    };
-    std::unordered_set<long long> occupied;
-    struct Block { float x, y, w, h; int gx, gy; };
-    std::vector<Block> blocks;
-    blocks.reserve(selected->count());
-
+    float minX = 1e9f, minY = 1e9f, maxX = -1e9f, maxY = -1e9f;
+    unsigned validCount = 0;
     for (auto raw : CCArrayExt<GameObject*>(selected)) {
         if (!raw || raw->m_isTrigger || raw->m_isDecoration || raw->m_isDecoration2 || raw->m_isNoTouch) continue;
-        auto rect = raw->getObjectRect();
+        auto r = raw->getObjectRect();
         auto p = raw->getPosition();
-        float w = std::max(CELL, rect.size.width);
-        float h = std::max(CELL, rect.size.height);
-        float cx = (rect.size.width > 0.f && rect.size.height > 0.f)
-            ? rect.origin.x + rect.size.width * .5f : p.x;
-        float cy = (rect.size.width > 0.f && rect.size.height > 0.f)
-            ? rect.origin.y + rect.size.height * .5f : p.y;
-        int gx = static_cast<int>(std::round(cx / CELL));
-        int gy = static_cast<int>(std::round(cy / CELL));
-        blocks.push_back({cx,cy,w,h,gx,gy});
-        occupied.insert(key(gx,gy));
+        float l = r.size.width > 0.f ? r.origin.x : p.x - 15.f;
+        float b = r.size.height > 0.f ? r.origin.y : p.y - 15.f;
+        float rr = r.size.width > 0.f ? r.origin.x + r.size.width : p.x + 15.f;
+        float t = r.size.height > 0.f ? r.origin.y + r.size.height : p.y + 15.f;
+        minX = std::min(minX, l); minY = std::min(minY, b);
+        maxX = std::max(maxX, rr); maxY = std::max(maxY, t);
+        ++validCount;
     }
-    if (blocks.empty()) return out;
+    if (!validCount) return out;
 
-    // Stable ordering makes the same selection produce the same composition
-    // on Android and Windows.
-    std::sort(blocks.begin(), blocks.end(), [](Block const& a, Block const& b) {
-        return a.gx != b.gx ? a.gx < b.gx : a.gy < b.gy;
-    });
+    // One coherent, hand-authored composition around the selection bounds.
+    // Object IDs are regular GD decoration objects, not arbitrary gameplay blocks.
+    float pad = 18.f;
+    float left = minX - pad, right = maxX + pad;
+    float bottom = minY - pad, top = maxY + pad;
+    float width = std::max(30.f, right-left);
+    float height = std::max(30.f, top-bottom);
+    float cx = (left+right)*.5f, cy = (bottom+top)*.5f;
+    float scale = std::clamp(std::min(width,height)/120.f, .55f, 1.65f);
 
-    for (size_t i = 0; i < blocks.size() && out.size() < 1400; ++i) {
-        auto const& b = blocks[i];
-        float halfW = b.w * .5f;
-        float halfH = b.h * .5f;
-        float left = b.x-halfW, right=b.x+halfW, bottom=b.y-halfH, top=b.y+halfH;
-        bool north = !occupied.contains(key(b.gx,b.gy+1));
-        bool south = !occupied.contains(key(b.gx,b.gy-1));
-        bool east  = !occupied.contains(key(b.gx+1,b.gy));
-        bool west  = !occupied.contains(key(b.gx-1,b.gy));
-        float unit = std::clamp(std::min(b.w,b.h)/30.f,.75f,3.f);
-        float longScale = std::clamp(b.w/30.f,.8f,4.f);
+    // Thin perimeter rails with deliberate corner anchors.
+    int railSegments = std::clamp(static_cast<int>(std::ceil(width/60.f)), 1, 8);
+    for (int i=0; i<railSegments; ++i) {
+        float x = left + (i+.5f)*width/railSegments;
+        push(out, 468, x, top, 0.f, std::max(.7f,width/railSegments/30.f), .72f, 1);
+        push(out, 468, x, bottom, 180.f, std::max(.7f,width/railSegments/30.f), .72f, 1);
+    }
+    int sideSegments = std::clamp(static_cast<int>(std::ceil(height/60.f)), 1, 6);
+    for (int i=0; i<sideSegments; ++i) {
+        float y = bottom + (i+.5f)*height/sideSegments;
+        push(out, 468, right, y, 90.f, .72f, std::max(.7f,height/sideSegments/30.f), 1);
+        push(out, 468, left, y, 270.f, .72f, std::max(.7f,height/sideSegments/30.f), 1);
+    }
 
-        // A clean outline follows the actual exposed faces of the selected
-        // structure. No interior duplicates are generated.
-        if (north) {
-            push(out,468,b.x,top,0.f,longScale,1.f,1);
-            push(out,st.motif==4 ? 123 : 124,b.x,top+13.f*unit,
-                 0.f,.72f*unit,.72f*unit,2);
-            if ((i%3)==0) push(out,1887,left+8.f*unit,top+7.f*unit,0.f,.55f,.55f,3);
-        }
-        if (south) {
-            push(out,468,b.x,bottom,180.f,longScale,1.f,1);
-            if ((i%4)==1) push(out,41,b.x,bottom-19.f*unit,180.f,.55f*unit,.55f*unit,-1);
-        }
-        if (east) {
-            push(out,468,b.x+halfW,b.y,90.f,1.f,std::clamp(b.h/30.f,.8f,4.f),1);
-            if ((i%2)==0) push(out,125,right+11.f*unit,b.y,90.f,.72f,.72f,2);
-        }
-        if (west) {
-            push(out,468,b.x-halfW,b.y,270.f,1.f,std::clamp(b.h/30.f,.8f,4.f),1);
-            if ((i%2)==1) push(out,126,left-11.f*unit,b.y,270.f,.72f,.72f,2);
-        }
+    // Four corner anchors and a controlled rhythm of small highlights.
+    int anchor = st.motif==4 ? 229 : (st.motif==3 ? 85 : 236);
+    float anchorScale = .62f*scale;
+    push(out, anchor, left, top, 0.f, anchorScale, anchorScale, 3);
+    push(out, anchor, right, top, 90.f, anchorScale, anchorScale, 3);
+    push(out, anchor, right, bottom, 180.f, anchorScale, anchorScale, 3);
+    push(out, anchor, left, bottom, 270.f, anchorScale, anchorScale, 3);
 
-        // Distinct style language: repeated corner anchors, mechanical
-        // hardware, crystalline shards, or orbital accents.
-        if (st.motif==0) {
-            if (north && east) push(out,1888,right+4.f,top+4.f,0.f,.62f,.62f,3);
-            if (south && west) push(out,1887,left-4.f,bottom-4.f,0.f,.5f,.5f,3);
-        } else if (st.motif==1 || st.motif==4) {
-            if (north && west) push(out,123,left-5.f,top+5.f,315.f,.62f,.62f,3);
-            if (south && east) push(out,123,right+5.f,bottom-5.f,135.f,.62f,.62f,3);
-        } else if (st.motif==2) {
-            if (north) push(out,1887,b.x+((i%2)?9.f:-9.f),top+20.f*unit,0.f,.45f,.45f,3);
-        } else if (st.motif==3 || st.motif==5) {
-            if (north && west) push(out,151,left-5.f,top+5.f,0.f,.45f,.9f,2);
-            if (south && east) push(out,151,right+5.f,bottom-5.f,90.f,.45f,.9f,2);
-        }
+    int nodes = std::clamp(static_cast<int>(width/72.f), 1, 7);
+    for (int i=1; i<=nodes; ++i) {
+        float x = left + width * i / (nodes+1);
+        push(out, (i%2) ? 50 : 51, x, top, 0.f, .42f*scale, .42f*scale, 4);
+        push(out, 1887, x, bottom, 0.f, .30f*scale, .30f*scale, 4);
+    }
 
-        if (out.size() >= 1400) break;
+    // A distinct decorative grammar for each visual family.
+    switch (st.motif) {
+        case 0: // COSMOS / HALO — orbital rings and satellites
+            push(out, 236, cx, top+15.f*scale, 0.f, .72f*scale, .72f*scale, 3);
+            push(out, 405, cx, bottom-14.f*scale, 0.f, .58f*scale, .58f*scale, 3);
+            push(out, 1888, left-7.f*scale, cy, 0.f, .48f*scale, .48f*scale, 4);
+            push(out, 1888, right+7.f*scale, cy, 0.f, .48f*scale, .48f*scale, 4);
+            break;
+        case 1: // FRACTURE / EMBER — blades and thorn clusters
+            push(out, 18, left+width*.25f, top+14.f*scale, 0.f, .55f*scale, .55f*scale, 3);
+            push(out, 19, cx, top+17.f*scale, 0.f, .62f*scale, .62f*scale, 3);
+            push(out, 20, right-width*.25f, top+14.f*scale, 0.f, .55f*scale, .55f*scale, 3);
+            push(out, 185, cx, bottom-14.f*scale, 90.f, .60f*scale, .60f*scale, 3);
+            break;
+        case 2: // AURORA / AQUAMARINE — flowing waves and soft lights
+            push(out, 157, cx, top+12.f*scale, 0.f, std::max(.8f,width/90.f), .70f*scale, 2);
+            push(out, 129, left-10.f*scale, cy+height*.18f, 0.f, .52f*scale, .52f*scale, 2);
+            push(out, 130, right+10.f*scale, cy+height*.18f, 0.f, .52f*scale, .52f*scale, 2);
+            push(out, 1887, cx, bottom-12.f*scale, 0.f, .45f*scale, .45f*scale, 4);
+            break;
+        case 3: // CIRCUIT / MONOLITH — pipes, connectors and hardware
+            push(out, 237, cx, top+13.f*scale, 0.f, std::max(.8f,width/90.f), .62f*scale, 3);
+            push(out, 238, left, cy, 0.f, .62f*scale, .62f*scale, 3);
+            push(out, 238, right, cy, 90.f, .62f*scale, .62f*scale, 3);
+            push(out, 87, cx, bottom-14.f*scale, 0.f, .62f*scale, .62f*scale, 3);
+            break;
+        case 4: // GLACIER — crystalline pipes and ice facets
+            push(out, 231, cx, top+13.f*scale, 0.f, .78f*scale, .78f*scale, 3);
+            push(out, 177, left-10.f*scale, cy, 90.f, .62f*scale, .62f*scale, 3);
+            push(out, 178, right+10.f*scale, cy, 270.f, .62f*scale, .62f*scale, 3);
+            push(out, 179, cx, bottom-13.f*scale, 0.f, .70f*scale, .70f*scale, 3);
+            break;
+        default: // VOIDLINE — restrained outline and pin-light details
+            push(out, 467, cx, cy, 0.f, std::max(.8f,width/30.f), std::max(.8f,height/30.f), 0);
+            push(out, 50, cx, top+10.f*scale, 0.f, .35f*scale, .35f*scale, 4);
+            push(out, 50, cx, bottom-10.f*scale, 0.f, .35f*scale, .35f*scale, 4);
+            break;
     }
     return out;
 }
@@ -173,6 +442,8 @@ class $modify(JideEditorUI, EditorUI) {
         CCLabelBMFont* family = nullptr;
         CCLabelBMFont* description = nullptr;
         CCDrawNode* preview = nullptr;
+        CCLayerColor* accessPanel = nullptr;
+        CCTextInputNode* keyInput = nullptr;
     };
 
     bool init(LevelEditorLayer* layer) {
@@ -262,38 +533,107 @@ class $modify(JideEditorUI, EditorUI) {
         menu->setPosition({0.f,0.f});
         panel->addChild(menu,20);
         m_fields->controls=menu;
+
+        auto access = CCLayerColor::create({7,12,21,255},W,H);
+        panel->addChild(access,30);
+        m_fields->accessPanel = access;
+        addText(access,"JIDE / ACCESS",22,238,.56f,{235,250,248});
+        addText(access,"Enter one of your activation keys to unlock the studio.",22,210,.235f,{145,169,185});
+        auto keyInput = CCTextInputNode::create(310,34,"JIDE-XXXX-XXXX-XXXX","bigFont.fnt");
+        keyInput->setPosition({W*.5f,157});
+        keyInput->setString(Mod::get()->getSavedValue<std::string>("activation-key",""));
+        access->addChild(keyInput);
+        m_fields->keyInput = keyInput;
+        auto activateMenu = CCMenu::create();
+        auto activateButton = CCMenuItemSpriteExtra::create(
+            ButtonSprite::create("UNLOCK JIDE",142,0,.68f,true,"goldFont.fnt","GJ_button_01.png",24.f),
+            this,menu_selector(JideEditorUI::onActivate));
+        activateButton->setPosition({W*.5f,98});
+        activateMenu->addChild(activateButton);
+        activateMenu->setPosition({0,0});
+        access->addChild(activateMenu);
+        addText(access,"Offline key check  /  no account or network required",22,45,.20f,{104,132,151});
+        bool unlocked = isValidJideKey(Mod::get()->getSavedValue<std::string>("activation-key",""));
+        Mod::get()->setSavedValue("activated",unlocked);
+        access->setVisible(!unlocked);
+
         panel->setVisible(false); menu->setVisible(false);
         return true;
     }
+
 
     void refresh() {
         auto const& s=STYLES[g_style];
         if(m_fields->styleName)m_fields->styleName->setString(s.name);
         if(m_fields->family)m_fields->family->setString(s.family);
         if(m_fields->description)m_fields->description->setString(s.description);
-        if(m_fields->preview) {
-            m_fields->preview->clear();
-            m_fields->preview->drawRect(CCRect(0,0,296,62), {.035f,.065f,.095f,.95f}, 1.f, {.12f,.25f,.31f,.8f});
-            auto col=[](ccColor3B c){return ccc4f(c.r/255.f,c.g/255.f,c.b/255.f,1.f);};
-            auto a=col(s.main), b=col(s.detail), c=col(s.accent);
-            auto d=m_fields->preview;
-            d->drawSegment({16,31},{280,31},2.f,a);
-            d->drawSegment({30,17},{30,45},2.f,b); d->drawSegment({266,17},{266,45},2.f,b);
-            d->drawDot({30,31},6,c); d->drawDot({266,31},6,c);
-            d->drawDot({148,31},4.f,b); d->drawSegment({148,18},{148,44},1.f,c);
-            d->drawDot({94,31},2.5f,c); d->drawDot({202,31},2.5f,c);
+        auto d=m_fields->preview;
+        if(!d) return;
+        d->clear();
+        d->drawRect(CCRect(0,0,296,62),{.025f,.045f,.070f,.98f},1.f,{.13f,.24f,.30f,.9f});
+        auto color=[](ccColor3B c){return ccc4f(c.r/255.f,c.g/255.f,c.b/255.f,1.f);};
+        auto a=color(s.main), b=color(s.detail), hi=color(s.accent);
+        d->drawSegment({16,12},{280,12},1.6f,b);
+        d->drawSegment({16,50},{280,50},1.6f,b);
+        d->drawSegment({16,12},{16,50},1.6f,b);
+        d->drawSegment({280,12},{280,50},1.6f,b);
+        d->drawDot({16,12},3.5f,hi); d->drawDot({280,12},3.5f,hi);
+        d->drawDot({16,50},3.5f,hi); d->drawDot({280,50},3.5f,hi);
+        d->drawSegment({38,31},{258,31},1.f,a);
+        if(s.motif==0) {
+            for(int i=0;i<8;i++){float t=i*0.785398f; CCPoint p1={148+13*std::cos(t),31+13*std::sin(t)}; CCPoint p2={148+19*std::cos(t+.35f),31+19*std::sin(t+.35f)}; d->drawSegment(p1,p2,2.f,hi);}
+            d->drawDot({148,31},5.f,b); d->drawDot({95,31},3.f,hi); d->drawDot({201,31},3.f,hi);
+        } else if(s.motif==1) {
+            CCPoint p[4]={{126,19},{140,43},{154,19},{168,43}};
+            d->drawSegment(p[0],p[1],2.2f,hi); d->drawSegment(p[1],p[2],2.2f,hi); d->drawSegment(p[2],p[3],2.2f,hi);
+            d->drawDot({72,31},3.f,b); d->drawDot({224,31},3.f,b);
+        } else if(s.motif==2) {
+            for(int i=0;i<9;i++){float x=52+i*24.f; float y=31+8*std::sin(i*.8f); if(i) {float px=52+(i-1)*24.f; float py=31+8*std::sin((i-1)*.8f); d->drawSegment({px,py},{x,y},2.f,hi);}}
+            d->drawDot({48,31},4.f,b); d->drawDot({248,31},4.f,b);
+        } else if(s.motif==3) {
+            for(int i=0;i<5;i++){float x=76+i*36.f; d->drawSegment({x,20},{x,42},1.5f,b); d->drawDot({x,31},3.2f,hi);}
+            d->drawSegment({76,20},{220,20},1.4f,hi); d->drawSegment({76,42},{220,42},1.4f,hi);
+        } else if(s.motif==4) {
+            CCPoint p[4]={{148,45},{160,31},{148,17},{136,31}};
+            d->drawPolygon(p,4,hi,.8f,b);
+            d->drawSegment({76,20},{88,42},1.8f,hi); d->drawSegment({220,20},{208,42},1.8f,hi);
+            d->drawDot({148,31},3.f,a);
+        } else {
+            d->drawSegment({56,20},{240,20},1.f,hi);
+            d->drawSegment({56,42},{240,42},1.f,hi);
+            d->drawDot({148,31},4.f,hi);
         }
     }
 
     void onToggle(CCObject*) {
         bool show=!m_fields->panel->isVisible();
         m_fields->panel->setVisible(show);
-        m_fields->controls->setVisible(show);
+        bool unlocked = isValidJideKey(Mod::get()->getSavedValue<std::string>("activation-key",""));
+        m_fields->accessPanel->setVisible(show && !unlocked);
+        m_fields->controls->setVisible(show && unlocked);
+    }
+
+    void onActivate(CCObject*) {
+        auto key = m_fields->keyInput ? m_fields->keyInput->getString() : "";
+        if (!isValidJideKey(key)) {
+            FLAlertLayer::create("Jide","This key is not valid. Use one of the supplied JIDE keys.","OK")->show();
+            return;
+        }
+        Mod::get()->setSavedValue("activation-key",key);
+        Mod::get()->setSavedValue("activated",true);
+        m_fields->accessPanel->setVisible(false);
+        m_fields->controls->setVisible(m_fields->panel->isVisible());
+        FLAlertLayer::create("Jide","Access granted. Jide Decoration Studio is unlocked.","OK")->show();
     }
     void onPrev(CCObject*) {g_style=(g_style+STYLE_COUNT-1)%STYLE_COUNT;refresh();}
     void onNext(CCObject*) {g_style=(g_style+1)%STYLE_COUNT;refresh();}
 
     void onApply(CCObject*) {
+        if (!isValidJideKey(Mod::get()->getSavedValue<std::string>("activation-key",""))) {
+            m_fields->accessPanel->setVisible(true);
+            m_fields->controls->setVisible(false);
+            return;
+        }
         auto selected=getSelectedObjects();
         if(!selected || selected->count()==0) {
             FLAlertLayer::create("Jide","Select the blocks or hazards you want to decorate.","OK")->show();
@@ -345,52 +685,99 @@ class $modify(JideEditorUI, EditorUI) {
 
 
 class $modify(JideHelloLayer, MenuLayer) {
+    struct Fields {
+        CCLayerColor* intro = nullptr;
+        CCNode* helloContent = nullptr;
+        CCNode* guideContent = nullptr;
+    };
+
     bool init() {
         if (!MenuLayer::init()) return false;
         if (Mod::get()->getSavedValue<bool>("hello-shown", false)) return true;
 
         auto win = CCDirector::sharedDirector()->getWinSize();
-        auto intro = CCLayerColor::create({5, 10, 18, 245}, win.width, win.height);
+        auto intro = CCLayerColor::create({4,8,15,248},win.width,win.height);
         if (!intro) return true;
         intro->setOpacity(0);
         intro->setCascadeOpacityEnabled(true);
-        this->addChild(intro, 2000);
+        this->addChild(intro,2000);
+        m_fields->intro = intro;
+
+        auto helloGroup = CCNode::create();
+        helloGroup->setPosition({0,0});
+        intro->addChild(helloGroup);
+        m_fields->helloContent = helloGroup;
 
         auto gem = CCDrawNode::create();
-        CCPoint pts[] = {{0, 25}, {25, 50}, {50, 25}, {25, 0}};
-        gem->drawPolygon(pts, 4, {0.12f, 0.72f, 0.67f, 1.f}, 2.f,
-                         {0.62f, 1.f, 0.94f, 1.f});
-        gem->setPosition({win.width * .5f - 25.f, win.height * .57f});
-        intro->addChild(gem);
-        gem->runAction(CCRepeatForever::create(CCSequence::create(
-            CCScaleTo::create(.7f, 1.10f),
-            CCScaleTo::create(.7f, 1.0f),
-            nullptr
-        )));
+        CCPoint gemPts[]={{0,27},{27,54},{54,27},{27,0}};
+        gem->drawPolygon(gemPts,4,{.12f,.72f,.67f,1.f},2.f,{.62f,1.f,.94f,1.f});
+        gem->setPosition({win.width*.5f-27.f,win.height*.57f});
+        helloGroup->addChild(gem);
+        gem->setScale(.7f);
+        gem->runAction(CCSequence::create(CCDelayTime::create(.35f),
+            CCScaleTo::create(.42f,1.08f),CCScaleTo::create(.28f,1.f),nullptr));
 
-        auto hello = CCLabelBMFont::create("HELLO", "bigFont.fnt");
-        if (hello) {
-            hello->setPosition({win.width * .5f, win.height * .43f});
-            hello->setScale(.82f);
-            hello->setColor({238, 255, 252});
-            intro->addChild(hello);
-        }
+        auto hello=CCLabelBMFont::create("HELLO","bigFont.fnt");
+        hello->setPosition({win.width*.5f,win.height*.43f});
+        hello->setScale(.72f); hello->setColor({238,255,252});
+        helloGroup->addChild(hello);
+        auto brand=CCLabelBMFont::create("J I D E","bigFont.fnt");
+        brand->setPosition({win.width*.5f,win.height*.36f});
+        brand->setScale(.38f); brand->setColor({105,224,205});
+        helloGroup->addChild(brand);
 
-        auto brand = CCLabelBMFont::create("J I D E", "bigFont.fnt");
-        if (brand) {
-            brand->setPosition({win.width * .5f, win.height * .36f});
-            brand->setScale(.40f);
-            brand->setColor({105, 224, 205});
-            intro->addChild(brand);
+        auto guide=CCNode::create();
+        guide->setOpacity(0);
+        intro->addChild(guide);
+        m_fields->guideContent=guide;
+        auto title=CCLabelBMFont::create("QUICK START","bigFont.fnt");
+        title->setPosition({win.width*.5f,win.height*.69f});
+        title->setScale(.58f); title->setColor({231,250,247}); guide->addChild(title);
+        const char* steps[]={
+            "01  Open a level in the editor",
+            "02  Select the blocks you want to decorate",
+            "03  Tap the floating JIDE button",
+            "04  Preview a style, then press BUILD"
+        };
+        for(int i=0;i<4;i++){
+            auto line=CCLabelBMFont::create(steps[i],"bigFont.fnt");
+            line->setAnchorPoint({.5f,.5f});
+            line->setPosition({win.width*.5f,win.height*(.58f-i*.085f)});
+            line->setScale(.31f); line->setColor({175,207,215});
+            guide->addChild(line);
         }
+        auto note=CCLabelBMFont::create("Use UNDO to revert a generated composition","bigFont.fnt");
+        note->setPosition({win.width*.5f,win.height*.19f});
+        note->setScale(.25f); note->setColor({105,224,205}); guide->addChild(note);
 
         intro->runAction(CCSequence::create(
-            CCFadeTo::create(.35f, 255),
-            CCDelayTime::create(1.25f),
-            CCFadeTo::create(.55f, 0),
+            CCFadeTo::create(.32f,255),
+            CCDelayTime::create(1.35f),
+            CCFadeTo::create(.35f,0),
+            CCCallFunc::create(this,callfunc_selector(JideHelloLayer::showGuide)),
             nullptr
         ));
-        Mod::get()->setSavedValue("hello-shown", true);
         return true;
+    }
+
+    void showGuide() {
+        if(!m_fields->intro || !m_fields->guideContent) return;
+        m_fields->helloContent->setVisible(false);
+        m_fields->guideContent->setOpacity(0);
+        m_fields->guideContent->runAction(CCSequence::create(
+            CCFadeTo::create(.3f,255),
+            CCDelayTime::create(4.2f),
+            CCFadeTo::create(.4f,0),
+            CCCallFunc::create(this,callfunc_selector(JideHelloLayer::finishIntro)),
+            nullptr
+        ));
+    }
+
+    void finishIntro() {
+        if(m_fields->intro) {
+            m_fields->intro->removeFromParentAndCleanup(true);
+            m_fields->intro=nullptr;
+        }
+        Mod::get()->setSavedValue("hello-shown",true);
     }
 };

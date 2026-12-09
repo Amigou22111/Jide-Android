@@ -25,7 +25,9 @@ size_t currentStyle = 0;
 }
 
 class $modify(JideEditorUI, EditorUI) {
-    CCLabelBMFont* m_jideStyleLabel = nullptr;
+    struct Fields {
+        CCLabelBMFont* jideStyleLabel = nullptr;
+    };
 
     bool init(LevelEditorLayer* layer) {
         if (!EditorUI::init(layer)) return false;
@@ -37,14 +39,14 @@ class $modify(JideEditorUI, EditorUI) {
         auto prevLabel = cocos2d::CCLabelBMFont::create("<", "bigFont.fnt");
         auto nextLabel = cocos2d::CCLabelBMFont::create(">", "bigFont.fnt");
         auto applyLabel = cocos2d::CCLabelBMFont::create("APPLY", "bigFont.fnt");
-        m_jideStyleLabel = cocos2d::CCLabelBMFont::create(styles[currentStyle].name, "goldFont.fnt");
+        m_fields->jideStyleLabel = cocos2d::CCLabelBMFont::create(styles[currentStyle].name, "goldFont.fnt");
 
-        if (!prevLabel || !nextLabel || !applyLabel || !m_jideStyleLabel) return true;
+        if (!prevLabel || !nextLabel || !applyLabel || !m_fields->jideStyleLabel) return true;
 
         prevLabel->setScale(0.42f);
         nextLabel->setScale(0.42f);
         applyLabel->setScale(0.36f);
-        m_jideStyleLabel->setScale(0.34f);
+        m_fields->jideStyleLabel->setScale(0.34f);
 
         auto prev = CCMenuItemSpriteExtra::create(
             prevLabel, this, menu_selector(JideEditorUI::onJidePrevious)
@@ -61,12 +63,12 @@ class $modify(JideEditorUI, EditorUI) {
         prev->setPosition({-52.f, 0.f});
         next->setPosition({52.f, 0.f});
         apply->setPosition({0.f, -27.f});
-        m_jideStyleLabel->setPosition({0.f, 24.f});
+        m_fields->jideStyleLabel->setPosition({0.f, 24.f});
 
         menu->addChild(prev);
         menu->addChild(next);
         menu->addChild(apply);
-        menu->addChild(m_jideStyleLabel);
+        menu->addChild(m_fields->jideStyleLabel);
         menu->setPosition({winSize.width - 92.f, winSize.height - 70.f});
         menu->setID("jide-menu"_spr);
         addChild(menu, 1000);
@@ -74,8 +76,8 @@ class $modify(JideEditorUI, EditorUI) {
     }
 
     void updateJideStyleLabel() {
-        if (m_jideStyleLabel) {
-            m_jideStyleLabel->setString(styles[currentStyle].name);
+        if (m_fields->jideStyleLabel) {
+            m_fields->jideStyleLabel->setString(styles[currentStyle].name);
         }
     }
 

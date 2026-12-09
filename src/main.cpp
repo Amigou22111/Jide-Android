@@ -688,7 +688,7 @@ class $modify(JideHelloLayer, MenuLayer) {
     struct Fields {
         CCLayerColor* intro = nullptr;
         CCNode* helloContent = nullptr;
-        CCNode* guideContent = nullptr;
+        CCLayerColor* guideContent = nullptr;
     };
 
     bool init() {

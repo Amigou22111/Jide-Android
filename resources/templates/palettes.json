@@ -1,364 +1,343 @@
 {
   "schema": 1,
-  "name": "Jide Built-in Style Templates",
+  "name": "Jide Classic Level Style Presets",
   "type": "selection-palette",
   "templates": [
     {
-      "id": "cosmos",
-      "name": "COSMOS",
-      "description": "Violet and cyan space palette",
+      "id": "bloodbath",
+      "name": "BLOODBATH",
+      "description": "Crimson, ember and charcoal",
       "primary": [
+        116,
+        12,
+        27
+      ],
+      "secondary": [
+        238,
+        62,
+        48
+      ],
+      "glow": [
+        255,
+        91,
+        38
+      ],
+      "glow_opacity": 225
+    },
+    {
+      "id": "cataclysm",
+      "name": "CATACLYSM",
+      "description": "Burnt copper, ash and gold",
+      "primary": [
+        105,
+        47,
+        24
+      ],
+      "secondary": [
+        218,
         112,
-        82,
-        220
-      ],
-      "secondary": [
-        55,
-        190,
-        255
-      ],
-      "glow": [
-        155,
-        110,
-        255
-      ],
-      "glow_opacity": 190
-    },
-    {
-      "id": "annihilated",
-      "name": "ANNIHILATED",
-      "description": "Red and orange high-contrast palette",
-      "primary": [
-        225,
-        70,
-        100
-      ],
-      "secondary": [
-        255,
-        145,
-        65
+        42
       ],
       "glow": [
         255,
-        65,
-        110
-      ],
-      "glow_opacity": 210
-    },
-    {
-      "id": "nine-circles",
-      "name": "NINE CIRCLES",
-      "description": "Neon pink palette",
-      "primary": [
-        255,
-        55,
-        190
-      ],
-      "secondary": [
-        255,
-        125,
-        225
-      ],
-      "glow": [
-        255,
-        35,
-        175
-      ],
-      "glow_opacity": 230
-    },
-    {
-      "id": "antarctic",
-      "name": "ANTARCTIC",
-      "description": "Ice blue and white palette",
-      "primary": [
-        95,
-        205,
-        255
-      ],
-      "secondary": [
-        190,
-        245,
-        255
-      ],
-      "glow": [
-        70,
-        170,
-        255
-      ],
-      "glow_opacity": 200
-    },
-    {
-      "id": "tech",
-      "name": "TECH",
-      "description": "Mint and electric blue palette",
-      "primary": [
-        70,
-        230,
-        190
-      ],
-      "secondary": [
-        90,
-        150,
-        255
-      ],
-      "glow": [
-        50,
-        255,
-        205
-      ],
-      "glow_opacity": 190
-    },
-    {
-      "id": "nebula",
-      "name": "NEBULA",
-      "description": "Purple and magenta palette",
-      "primary": [
-        150,
-        75,
-        235
-      ],
-      "secondary": [
-        245,
-        90,
-        210
-      ],
-      "glow": [
-        180,
-        65,
-        255
+        176,
+        76
       ],
       "glow_opacity": 205
     },
     {
-      "id": "solar",
-      "name": "SOLAR",
-      "description": "Gold and orange palette",
+      "id": "sonic-wave",
+      "name": "SONIC WAVE",
+      "description": "Deep navy and electric cyan",
       "primary": [
-        255,
-        185,
-        55
+        10,
+        34,
+        78
       ],
       "secondary": [
-        255,
-        105,
-        45
+        22,
+        185,
+        225
+      ],
+      "glow": [
+        55,
+        225,
+        255
+      ],
+      "glow_opacity": 225
+    },
+    {
+      "id": "acropolis",
+      "name": "ACROPOLIS",
+      "description": "Wine red and antique gold",
+      "primary": [
+        83,
+        24,
+        49
+      ],
+      "secondary": [
+        205,
+        145,
+        66
       ],
       "glow": [
         255,
-        165,
-        55
+        204,
+        112
+      ],
+      "glow_opacity": 195
+    },
+    {
+      "id": "poltergeist",
+      "name": "POLTERGEIST",
+      "description": "Violet and spectral lilac",
+      "primary": [
+        49,
+        32,
+        91
+      ],
+      "secondary": [
+        164,
+        130,
+        224
+      ],
+      "glow": [
+        211,
+        190,
+        255
       ],
       "glow_opacity": 210
     },
     {
-      "id": "aquamarine",
-      "name": "AQUAMARINE",
-      "description": "Deep ocean teal, seafoam and luminous aqua",
+      "id": "aftermath",
+      "name": "AFTERMATH",
+      "description": "Rust, sandstone and smoke",
       "primary": [
-        25,
-        180,
-        165
+        91,
+        48,
+        34
       ],
       "secondary": [
-        145,
-        245,
-        220
+        194,
+        123,
+        82
       ],
       "glow": [
-        40,
-        255,
-        220
+        235,
+        183,
+        128
       ],
-      "glow_opacity": 220
+      "glow_opacity": 190
     },
     {
-      "id": "abyss",
-      "name": "ABYSS",
-      "description": "Midnight navy with cold blue highlights",
+      "id": "nine-circles",
+      "name": "NINE CIRCLES",
+      "description": "Hot pink and ultraviolet",
       "primary": [
-        18,
-        38,
-        86
+        105,
+        19,
+        105
       ],
       "secondary": [
-        55,
-        130,
-        220
+        245,
+        58,
+        191
       ],
       "glow": [
-        35,
-        105,
-        255
+        255,
+        111,
+        223
       ],
       "glow_opacity": 230
     },
     {
-      "id": "bloodbath",
-      "name": "BLOODBATH",
-      "description": "Dark crimson and ember red",
+      "id": "windy-landscape",
+      "name": "WINDY LANDSCAPE",
+      "description": "Sage, sky and warm stone",
       "primary": [
-        125,
-        12,
-        28
+        63,
+        106,
+        88
       ],
       "secondary": [
-        235,
-        45,
-        55
+        142,
+        194,
+        174
+      ],
+      "glow": [
+        205,
+        236,
+        210
+      ],
+      "glow_opacity": 175
+    },
+    {
+      "id": "artificial-ascent",
+      "name": "ARTIFICIAL ASCENT",
+      "description": "Pearl, ice and muted gold",
+      "primary": [
+        93,
+        107,
+        116
+      ],
+      "secondary": [
+        204,
+        211,
+        198
       ],
       "glow": [
         255,
-        35,
-        25
+        225,
+        160
       ],
-      "glow_opacity": 235
+      "glow_opacity": 185
     },
     {
-      "id": "aurora",
-      "name": "AURORA",
-      "description": "Northern lights: emerald, cyan and violet",
+      "id": "supersonic",
+      "name": "SUPERSONIC",
+      "description": "Acid lime and graphite",
       "primary": [
-        45,
-        220,
-        150
+        75,
+        107,
+        28
       ],
       "secondary": [
-        85,
-        155,
-        255
+        184,
+        225,
+        68
       ],
       "glow": [
-        170,
-        95,
+        218,
+        255,
+        96
+      ],
+      "glow_opacity": 205
+    },
+    {
+      "id": "future-funk",
+      "name": "FUTURE FUNK",
+      "description": "Lavender, coral and cream",
+      "primary": [
+        116,
+        83,
+        151
+      ],
+      "secondary": [
+        237,
+        142,
+        157
+      ],
+      "glow": [
+        255,
+        205,
+        178
+      ],
+      "glow_opacity": 190
+    },
+    {
+      "id": "black-blizzard",
+      "name": "BLACK BLIZZARD",
+      "description": "Obsidian, silver and cold blue",
+      "primary": [
+        30,
+        37,
+        53
+      ],
+      "secondary": [
+        145,
+        169,
+        190
+      ],
+      "glow": [
+        193,
+        225,
         255
       ],
       "glow_opacity": 215
     },
     {
-      "id": "sakura",
-      "name": "SAKURA",
-      "description": "Soft cherry blossom pink and pearl",
+      "id": "aquamarine",
+      "name": "AQUAMARINE",
+      "description": "Ocean teal and sea glass",
       "primary": [
-        245,
-        145,
-        185
-      ],
-      "secondary": [
-        255,
-        220,
-        230
-      ],
-      "glow": [
-        255,
-        115,
-        190
-      ],
-      "glow_opacity": 200
-    },
-    {
-      "id": "volcanic",
-      "name": "VOLCANIC",
-      "description": "Molten amber, lava orange and charcoal",
-      "primary": [
-        255,
-        95,
-        25
-      ],
-      "secondary": [
-        255,
-        190,
-        55
-      ],
-      "glow": [
-        255,
-        65,
-        10
-      ],
-      "glow_opacity": 235
-    },
-    {
-      "id": "phantom",
-      "name": "PHANTOM",
-      "description": "Muted spectral silver and violet",
-      "primary": [
-        105,
-        105,
-        145
-      ],
-      "secondary": [
-        195,
-        185,
-        235
-      ],
-      "glow": [
-        145,
-        125,
-        255
-      ],
-      "glow_opacity": 180
-    },
-    {
-      "id": "verdant",
-      "name": "VERDANT",
-      "description": "Deep forest green and bioluminescent lime",
-      "primary": [
-        25,
-        105,
-        65
-      ],
-      "secondary": [
-        145,
-        225,
-        95
-      ],
-      "glow": [
-        95,
-        255,
+        18,
+        102,
         105
+      ],
+      "secondary": [
+        82,
+        205,
+        181
+      ],
+      "glow": [
+        163,
+        255,
+        224
       ],
       "glow_opacity": 205
     },
     {
-      "id": "twilight",
-      "name": "TWILIGHT",
-      "description": "Dusk purple, rose and fading blue",
+      "id": "aurora",
+      "name": "AURORA",
+      "description": "Pine, emerald and polar light",
       "primary": [
-        95,
-        65,
-        155
+        24,
+        76,
+        67
       ],
       "secondary": [
-        220,
-        105,
-        155
+        66,
+        185,
+        139
       ],
       "glow": [
-        115,
-        115,
-        255
+        156,
+        239,
+        195
       ],
-      "glow_opacity": 210
+      "glow_opacity": 195
+    },
+    {
+      "id": "sakupen-hell",
+      "name": "SAKUPEN HELL",
+      "description": "Plum, scarlet and pale flame",
+      "primary": [
+        75,
+        22,
+        57
+      ],
+      "secondary": [
+        190,
+        49,
+        77
+      ],
+      "glow": [
+        255,
+        137,
+        108
+      ],
+      "glow_opacity": 220
     },
     {
       "id": "glacier",
       "name": "GLACIER",
-      "description": "Glacial turquoise, frost and pale blue",
+      "description": "Glacial blue and frost",
       "primary": [
-        85,
-        190,
-        215
+        44,
+        104,
+        139
       ],
       "secondary": [
+        137,
+        211,
+        226
+      ],
+      "glow": [
         215,
         250,
         255
       ],
-      "glow": [
-        95,
-        220,
-        255
-      ],
-      "glow_opacity": 220
+      "glow_opacity": 200
     }
   ]
 }

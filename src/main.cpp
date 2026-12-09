@@ -39,6 +39,8 @@ constexpr JideStyle STYLES[] = {
 constexpr size_t STYLE_COUNT = sizeof(STYLES) / sizeof(STYLES[0]);
 size_t g_style = 0;
 bool g_ambience = true;
+bool g_cameraEnabled = true;
+bool g_waterEnabled = true;
 size_t g_palette = 0;
 
 bool isValidJideKey(std::string key) {
@@ -476,20 +478,33 @@ std::vector<Deco> buildDecoration(CCArray* selected, JideStyle const& st) {
         push(out, 50, right + 12.f * scale, cy - height * .28f, 0.f, .28f * scale, .28f * scale, 5);
     }
 
-    // Real 2.2 camera triggers, placed at the selected structure's entry,
-    // centre and exit. They remain editable in GD's Edit Object dialog.
-    // Zoom in at entry, ease the camera down through the section, then restore.
-    push(out, 1913, left, cy, 0.f, 1.f, 1.f, 6,
-        ",10,0.35,371,1.12,30,1,85,1");
-    push(out, 1916, cx, cy, 0.f, 1.f, 1.f, 6,
-        ",10,0.45,28,0,29,-12,101,0");
-    push(out, 1913, right, cy, 0.f, 1.f, 1.f, 6,
-        ",10,0.35,371,1.0,30,1,85,1");
+    if (g_cameraEnabled) {
+        // Native 2.2 camera triggers: zoom cue at the entrance and restore at exit.
+        push(out, 1913, left, cy, 0.f, 1.f, 1.f, 6,
+            ",10,0.35,371,1.12");
+        push(out, 1916, cx, cy, 0.f, 1.f, 1.f, 6,
+            ",10,0.45,28,0,29,-12");
+        push(out, 1913, right, cy, 0.f, 1.f, 1.f, 6,
+            ",10,0.35,371,1.0");
+    }
 
-    // A soft shockwave reads as a water-ripple/drop impact cue. This is a
-    // native 2.2 shader trigger, not a fake sprite; users can tune it in GD.
-    push(out, 2905, cx, cy, 0.f, 1.f, 1.f, 6,
-        ",175,0.8,176,0.28,180,0.5,179,0.7,181,0.12,182,0.45,177,0,512,0.9,184,0,183,0.2,191,0.8,188,1,190,1,514,1,513,1");
+    if (g_waterEnabled) {
+        // Waterline dressing: alternating water tiles and bubbles beneath the
+        // selected section, plus a native Shock Wave trigger as the drop cue.
+        int waterTiles = std::clamp(static_cast<int>(width / 30.f), 3, 24);
+        for (int i = 0; i < waterTiles; ++i) {
+            float x = left + (i + .5f) * width / waterTiles;
+            push(out, (i % 2) ? 419 : 420, x, bottom - 30.f * scale, 0.f,
+                std::max(.55f, width / waterTiles / 30.f), .72f * scale, 5);
+        }
+        for (int i = 0; i < std::min(12, waterTiles); ++i) {
+            float x = left + (i + .5f) * width / std::min(12, waterTiles);
+            float y = bottom - (48.f + (i % 3) * 13.f) * scale;
+            push(out, (i % 2) ? 50 : 51, x, y, 0.f, .20f * scale, .20f * scale, 5);
+        }
+        push(out, 2905, cx, bottom - 30.f * scale, 0.f, 1.f, 1.f, 6,
+            ",175,0.8,176,0.28,180,0.5,179,0.7,181,0.12,182,0.45,177,0,512,0.9");
+    }
     return out;
 }
 
@@ -552,10 +567,10 @@ class $modify(JideEditorUI, EditorUI) {
         addChild(toggle,1200);
         m_fields->toggleMenu = toggle;
 
-        constexpr float W=360.f, H=280.f;
+        constexpr float W=360.f, H=320.f;
         auto panel=CCLayerColor::create({8,13,23,250},W,H);
         panel->setContentSize({W,H});
-        float uiScale = std::min(1.f, (win.width-24.f)/W);
+        float uiScale = std::min({1.f, (win.width-24.f)/W, (win.height-24.f)/H});
         panel->setScale(uiScale);
         panel->setCascadeOpacityEnabled(true);
         m_fields->panelScale = uiScale;
@@ -570,21 +585,21 @@ class $modify(JideEditorUI, EditorUI) {
         panel->addChild(side);
         auto header=CCLayerColor::create({13,23,34,255},W-3.f,54.f);
         header->setPosition({3,H-57.f}); panel->addChild(header);
-        addText(panel,"JIDE",18,252,.58f,{232,250,248});
-        addText(panel,"DECORATION STUDIO",88,252,.30f,{111,221,207});
-        addText(panel,"OFFLINE GENERATOR  /  10 BUILT-IN STYLES",18,230,.22f,{111,137,157});
+        addText(panel,"JIDE",18,292,.58f,{232,250,248});
+        addText(panel,"DECORATION STUDIO",88,292,.30f,{111,221,207});
+        addText(panel,"OFFLINE GENERATOR  /  10 BUILT-IN STYLES",18,270,.22f,{111,137,157});
 
         auto section=CCLayerColor::create({13,22,33,255},W-32.f,82.f);
-        section->setPosition({16,160}); panel->addChild(section);
+        section->setPosition({16,200}); panel->addChild(section);
         auto accent=CCLayerColor::create({35,179,164,255},3.f,54.f);
-        accent->setPosition({16,174}); panel->addChild(accent);
+        accent->setPosition({16,214}); panel->addChild(accent);
         m_fields->styleName=label(STYLES[g_style].name,.76f,{245,249,255});
-        if(m_fields->styleName){m_fields->styleName->setAnchorPoint({0,0.5f});m_fields->styleName->setPosition({29,216});panel->addChild(m_fields->styleName);}
+        if(m_fields->styleName){m_fields->styleName->setAnchorPoint({0,0.5f});m_fields->styleName->setPosition({29,256});panel->addChild(m_fields->styleName);}
         m_fields->family=label(STYLES[g_style].family,.27f,{101,220,204});
-        if(m_fields->family){m_fields->family->setAnchorPoint({0,0.5f});m_fields->family->setPosition({29,192});panel->addChild(m_fields->family);}
+        if(m_fields->family){m_fields->family->setAnchorPoint({0,0.5f});m_fields->family->setPosition({29,232});panel->addChild(m_fields->family);}
         m_fields->description=label(STYLES[g_style].description,.235f,{172,188,203});
-        if(m_fields->description){m_fields->description->setAnchorPoint({0,0.5f});m_fields->description->setPosition({29,171});panel->addChild(m_fields->description);}
-        addText(panel,"LIVE STYLE PREVIEW",18,146,.23f,{111,221,207});
+        if(m_fields->description){m_fields->description->setAnchorPoint({0,0.5f});m_fields->description->setPosition({29,211});panel->addChild(m_fields->description);}
+        addText(panel,"LIVE STYLE PREVIEW",18,186,.23f,{111,221,207});
 
         auto preview=CCDrawNode::create();
         preview->drawRect(CCRect(0,0,296,62), {.035f,.065f,.095f,.95f}, 1.f, {.12f,.25f,.31f,.8f});
@@ -593,9 +608,9 @@ class $modify(JideEditorUI, EditorUI) {
         preview->drawSegment({266,17},{266,45},1.2f,{.22f,.45f,.48f,1});
         preview->drawDot({30,31},5,{.2f,.75f,.72f,1});
         preview->drawDot({266,31},5,{.2f,.75f,.72f,1});
-        preview->setPosition({32,76});
+        preview->setPosition({32,116});
         panel->addChild(preview);
-        addText(panel,"GENERATION OPTIONS",18,56,.21f,{132,157,174});
+        addText(panel,"GENERATION OPTIONS",18,96,.21f,{132,157,174});
         m_fields->preview=preview;
         refresh();
 
@@ -622,15 +637,26 @@ class $modify(JideEditorUI, EditorUI) {
             ButtonSprite::create("PALETTE 1",92,0,.48f,true,"goldFont.fnt","GJ_button_01.png",22.f),
             this,menu_selector(JideEditorUI::onNextPalette)
         );
+        auto cameraButton=CCMenuItemSpriteExtra::create(
+            ButtonSprite::create("CAMERA ON",92,0,.43f,true,"goldFont.fnt","GJ_button_01.png",22.f),
+            this,menu_selector(JideEditorUI::onToggleCamera)
+        );
+        auto waterButton=CCMenuItemSpriteExtra::create(
+            ButtonSprite::create("WATER FX ON",92,0,.43f,true,"goldFont.fnt","GJ_button_01.png",22.f),
+            this,menu_selector(JideEditorUI::onToggleWater)
+        );
         prev->setPosition({34,24}); next->setPosition({W-34,24});
         previewButton->setPosition({W*.5f,24});
         cancelButton->setPosition({W*.5f-54,24});
         confirmButton->setPosition({W*.5f+54,24});
-        ambienceButton->setPosition({W*.5f-65,56});
-        paletteButton->setPosition({W*.5f+65,56});
+        ambienceButton->setPosition({W*.5f-118,56});
+        paletteButton->setPosition({W*.5f,56});
+        cameraButton->setPosition({W*.5f+118,56});
+        waterButton->setPosition({W*.5f,88});
         menu->addChild(prev);menu->addChild(next);
         menu->addChild(previewButton); menu->addChild(cancelButton); menu->addChild(confirmButton);
         menu->addChild(ambienceButton); menu->addChild(paletteButton);
+        menu->addChild(cameraButton); menu->addChild(waterButton);
         cancelButton->setVisible(false); confirmButton->setVisible(false);
         // Keep controls in the panel's local coordinate space.
         // A separate menu positioned at panel->getPosition() offsets every
@@ -647,15 +673,15 @@ class $modify(JideEditorUI, EditorUI) {
         auto access = CCLayerColor::create({7,12,21,255},W,H);
         panel->addChild(access,30);
         m_fields->accessPanel = access;
-        addText(access,"JIDE / ACCESS",22,238,.56f,{235,250,248});
-        addText(access,"Enter one of your activation keys to unlock the studio.",22,210,.235f,{145,169,185});
+        addText(access,"JIDE / ACCESS",22,278,.56f,{235,250,248});
+        addText(access,"Enter one of your activation keys to unlock the studio.",22,250,.235f,{145,169,185});
         auto keyInput = CCTextInputNode::create(310,34,"JIDE-XXXX-XXXX-XXXX","bigFont.fnt");
-        keyInput->setPosition({W*.5f,157});
+        keyInput->setPosition({W*.5f,197});
         keyInput->setString(Mod::get()->getSavedValue<std::string>("activation-key",""));
         keyInput->setDelegate(m_fields.self());
         m_fields->enteredKey = keyInput->getString();
         auto inputBack = CCLayerColor::create({17,31,43,255},310.f,38.f);
-        inputBack->setPosition({25.f,138.f});
+        inputBack->setPosition({25.f,178.f});
         access->addChild(inputBack,0);
         access->addChild(keyInput,1);
         m_fields->keyInput = keyInput;
@@ -663,11 +689,11 @@ class $modify(JideEditorUI, EditorUI) {
         auto activateButton = CCMenuItemSpriteExtra::create(
             ButtonSprite::create("UNLOCK JIDE",142,0,.68f,true,"goldFont.fnt","GJ_button_01.png",24.f),
             this,menu_selector(JideEditorUI::onActivate));
-        activateButton->setPosition({W*.5f,98});
+        activateButton->setPosition({W*.5f,138});
         activateMenu->addChild(activateButton);
         activateMenu->setPosition({0,0});
         access->addChild(activateMenu);
-        addText(access,"Offline key check  /  no account or network required",22,45,.20f,{104,132,151});
+        addText(access,"Offline key check  /  no account or network required",22,85,.20f,{104,132,151});
         bool unlocked = isValidJideKey(Mod::get()->getSavedValue<std::string>("activation-key",""));
         Mod::get()->setSavedValue("activated",unlocked);
         access->setVisible(!unlocked);
@@ -801,6 +827,20 @@ class $modify(JideEditorUI, EditorUI) {
         static char const* names[] = {"PALETTE 1","PALETTE 2","PALETTE 3","PALETTE 4"};
         if (auto item = typeinfo_cast<CCMenuItemSpriteExtra*>(sender)) {
             item->setNormalImage(ButtonSprite::create(names[g_palette],92,0,.48f,true,"goldFont.fnt","GJ_button_01.png",22.f));
+        }
+        if (m_fields->previewObjects && m_fields->previewObjects->count()) onCancelPreview(nullptr);
+    }
+    void onToggleCamera(CCObject* sender) {
+        g_cameraEnabled = !g_cameraEnabled;
+        if (auto item = typeinfo_cast<CCMenuItemSpriteExtra*>(sender)) {
+            item->setNormalImage(ButtonSprite::create(g_cameraEnabled ? "CAMERA ON" : "CAMERA OFF",92,0,.43f,true,"goldFont.fnt","GJ_button_01.png",22.f));
+        }
+        if (m_fields->previewObjects && m_fields->previewObjects->count()) onCancelPreview(nullptr);
+    }
+    void onToggleWater(CCObject* sender) {
+        g_waterEnabled = !g_waterEnabled;
+        if (auto item = typeinfo_cast<CCMenuItemSpriteExtra*>(sender)) {
+            item->setNormalImage(ButtonSprite::create(g_waterEnabled ? "WATER FX ON" : "WATER FX OFF",92,0,.43f,true,"goldFont.fnt","GJ_button_01.png",22.f));
         }
         if (m_fields->previewObjects && m_fields->previewObjects->count()) onCancelPreview(nullptr);
     }

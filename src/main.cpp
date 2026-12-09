@@ -335,6 +335,7 @@ class $modify(JideMenuLayer, MenuLayer) {
         CCLayerColor* panel = nullptr;
         CCTextInputNode* keyInput = nullptr;
         std::string key;
+        CCLayerColor* intro = nullptr;
         void textChanged(CCTextInputNode* node) override {
             key = node ? node->getString() : "";
         }
@@ -400,7 +401,39 @@ class $modify(JideMenuLayer, MenuLayer) {
         saveMenu->addChild(save); saveMenu->addChild(close);
         saveMenu->setPosition({0,0}); panel->addChild(saveMenu);
         panel->setScale(.92f);
+
+        if (!Mod::get()->getSavedValue<bool>("hello-shown", false)) {
+            auto intro = CCLayerColor::create({5, 10, 18, 245}, win.width, win.height);
+            intro->setOpacity(0);
+            this->addChild(intro, 2000);
+            m_fields->intro = intro;
+            auto gem = CCDrawNode::create();
+            CCPoint gemPts[] = {{0,25},{25,50},{50,25},{25,0}};
+            gem->drawPolygon(gemPts,4,{.12f,.72f,.67f,1.f},2.f,{.62f,1.f,.94f,1.f});
+            gem->setPosition({win.width*.5f-25.f, win.height*.58f});
+            intro->addChild(gem);
+            gem->runAction(CCRepeatForever::create(CCSequence::create(
+                CCScaleTo::create(.75f,1.08f), CCScaleTo::create(.75f,1.f), nullptr)));
+            auto hello = CCLabelBMFont::create("HELLO", "bigFont.fnt");
+            hello->setPosition({win.width*.5f,win.height*.43f});
+            hello->setScale(.85f); hello->setColor({238,255,252}); intro->addChild(hello);
+            auto brand = CCLabelBMFont::create("J I D E", "bigFont.fnt");
+            brand->setPosition({win.width*.5f,win.height*.36f});
+            brand->setScale(.42f); brand->setColor({105,224,205}); intro->addChild(brand);
+            intro->runAction(CCSequence::create(
+                CCFadeTo::create(.28f,255), CCDelayTime::create(1.15f),
+                CCFadeTo::create(.42f,0),
+                CCCallFunc::create(this, callfunc_selector(JideMenuLayer::finishIntro)), nullptr));
+            Mod::get()->setSavedValue("hello-shown", true);
+        }
         return true;
+    }
+
+    void finishIntro() {
+        if (m_fields->intro) {
+            m_fields->intro->removeFromParentAndCleanup(true);
+            m_fields->intro = nullptr;
+        }
     }
 
     void onJide(CCObject*) {

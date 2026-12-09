@@ -6,8 +6,9 @@ Jide is an offline Geometry Dash editor extension built for Geode.
 - Animated open/close panel and style transitions.
 - Floating J control can be dragged; its position is saved.
 - Three functional pages: Decor, Camera, Effects.
-- Live style preview and ten built-in visual families.
+- Live style preview and twelve built-in visual families, including Antarctic, Annihilated and Nine Circles.
 - Preview / Cancel / Apply workflow for generated objects.
+- Floating J control drag uses the Geode touch dispatcher and remembers its editor position.
 
 ## Decoration
 1. Select the structure in the editor.
@@ -19,7 +20,7 @@ Jide is an offline Geometry Dash editor extension built for Geode.
 ## Camera and effects
 - Camera page toggles native camera Zoom / Offset cues around the selected structure.
 - Effects page toggles water-themed tiles, bubbles and a Shock Wave shader trigger.
-- Generation is based on selected geometry. Music beat detection and beat-synchronized camera choreography are not included in this release.
+- Generation is based on selected geometry. Automatic music beat detection and beat-synchronized camera choreography are not included in this release.
 - Water effects are scene dressing and a shader cue, not a full-screen underwater post-processing system or physics change.
 
 ## Activation

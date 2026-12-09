@@ -342,3 +342,55 @@ class $modify(JideEditorUI, EditorUI) {
         m_fields->controls->setVisible(false);
     }
 };
+
+
+class $modify(JideHelloLayer, MenuLayer) {
+    bool init() {
+        if (!MenuLayer::init()) return false;
+        if (Mod::get()->getSavedValue<bool>("hello-shown", false)) return true;
+
+        auto win = CCDirector::sharedDirector()->getWinSize();
+        auto intro = CCLayerColor::create({5, 10, 18, 245}, win.width, win.height);
+        if (!intro) return true;
+        intro->setOpacity(0);
+        intro->setCascadeOpacityEnabled(true);
+        this->addChild(intro, 2000);
+
+        auto gem = CCDrawNode::create();
+        CCPoint pts[] = {{0, 25}, {25, 50}, {50, 25}, {25, 0}};
+        gem->drawPolygon(pts, 4, {0.12f, 0.72f, 0.67f, 1.f}, 2.f,
+                         {0.62f, 1.f, 0.94f, 1.f});
+        gem->setPosition({win.width * .5f - 25.f, win.height * .57f});
+        intro->addChild(gem);
+        gem->runAction(CCRepeatForever::create(CCSequence::create(
+            CCScaleTo::create(.7f, 1.10f),
+            CCScaleTo::create(.7f, 1.0f),
+            nullptr
+        )));
+
+        auto hello = CCLabelBMFont::create("HELLO", "bigFont.fnt");
+        if (hello) {
+            hello->setPosition({win.width * .5f, win.height * .43f});
+            hello->setScale(.82f);
+            hello->setColor({238, 255, 252});
+            intro->addChild(hello);
+        }
+
+        auto brand = CCLabelBMFont::create("J I D E", "bigFont.fnt");
+        if (brand) {
+            brand->setPosition({win.width * .5f, win.height * .36f});
+            brand->setScale(.40f);
+            brand->setColor({105, 224, 205});
+            intro->addChild(brand);
+        }
+
+        intro->runAction(CCSequence::create(
+            CCFadeTo::create(.35f, 255),
+            CCDelayTime::create(1.25f),
+            CCFadeTo::create(.55f, 0),
+            nullptr
+        ));
+        Mod::get()->setSavedValue("hello-shown", true);
+        return true;
+    }
+};

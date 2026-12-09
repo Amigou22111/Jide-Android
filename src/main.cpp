@@ -437,6 +437,11 @@ class $modify(JideEditorUI, EditorUI) {
     struct Fields {
         CCLayerColor* panel = nullptr;
         CCMenu* controls = nullptr;
+        CCArray* previewObjects = nullptr;
+        CCArray* sourceSelection = nullptr;
+        CCMenuItemSpriteExtra* previewButton = nullptr;
+        CCMenuItemSpriteExtra* cancelButton = nullptr;
+        CCMenuItemSpriteExtra* confirmButton = nullptr;
         CCMenu* toggleMenu = nullptr;
         CCLabelBMFont* styleName = nullptr;
         CCLabelBMFont* family = nullptr;
@@ -519,12 +524,25 @@ class $modify(JideEditorUI, EditorUI) {
         auto menu=CCMenu::create();
         auto prev=CCMenuItemSpriteExtra::create(label("<",.65f,{205,224,234}),this,menu_selector(JideEditorUI::onPrev));
         auto next=CCMenuItemSpriteExtra::create(label(">",.65f,{205,224,234}),this,menu_selector(JideEditorUI::onNext));
-        auto apply=CCMenuItemSpriteExtra::create(
-            ButtonSprite::create("BUILD DECORATION",146,0,.62f,true,"goldFont.fnt","GJ_button_01.png",28.f),
-            this,menu_selector(JideEditorUI::onApply)
+        auto previewButton=CCMenuItemSpriteExtra::create(
+            ButtonSprite::create("PREVIEW DECOR",132,0,.58f,true,"goldFont.fnt","GJ_button_01.png",26.f),
+            this,menu_selector(JideEditorUI::onPreview)
         );
-        prev->setPosition({34,24}); next->setPosition({W-34,24}); apply->setPosition({W*.5f,24});
-        menu->addChild(prev);menu->addChild(next);menu->addChild(apply);
+        auto cancelButton=CCMenuItemSpriteExtra::create(
+            ButtonSprite::create("CANCEL",92,0,.58f,true,"goldFont.fnt","GJ_button_06.png",26.f),
+            this,menu_selector(JideEditorUI::onCancelPreview)
+        );
+        auto confirmButton=CCMenuItemSpriteExtra::create(
+            ButtonSprite::create("APPLY",92,0,.58f,true,"goldFont.fnt","GJ_button_01.png",26.f),
+            this,menu_selector(JideEditorUI::onConfirmPreview)
+        );
+        prev->setPosition({34,24}); next->setPosition({W-34,24});
+        previewButton->setPosition({W*.5f,24});
+        cancelButton->setPosition({W*.5f-54,24});
+        confirmButton->setPosition({W*.5f+54,24});
+        menu->addChild(prev);menu->addChild(next);
+        menu->addChild(previewButton); menu->addChild(cancelButton); menu->addChild(confirmButton);
+        cancelButton->setVisible(false); confirmButton->setVisible(false);
         // Keep controls in the panel's local coordinate space.
         // A separate menu positioned at panel->getPosition() offsets every
         // button twice on Android and leaves the visible controls unclickable.
@@ -533,6 +551,9 @@ class $modify(JideEditorUI, EditorUI) {
         menu->setPosition({0.f,0.f});
         panel->addChild(menu,20);
         m_fields->controls=menu;
+        m_fields->previewButton=previewButton;
+        m_fields->cancelButton=cancelButton;
+        m_fields->confirmButton=confirmButton;
 
         auto access = CCLayerColor::create({7,12,21,255},W,H);
         panel->addChild(access,30);
@@ -628,60 +649,89 @@ class $modify(JideEditorUI, EditorUI) {
     void onPrev(CCObject*) {g_style=(g_style+STYLE_COUNT-1)%STYLE_COUNT;refresh();}
     void onNext(CCObject*) {g_style=(g_style+1)%STYLE_COUNT;refresh();}
 
-    void onApply(CCObject*) {
+    void onPreview(CCObject*) {
         if (!isValidJideKey(Mod::get()->getSavedValue<std::string>("activation-key",""))) {
             m_fields->accessPanel->setVisible(true);
             m_fields->controls->setVisible(false);
             return;
         }
-        auto selected=getSelectedObjects();
-        if(!selected || selected->count()==0) {
-            FLAlertLayer::create("Jide","Select the blocks or hazards you want to decorate.","OK")->show();
+        if (m_fields->previewObjects && m_fields->previewObjects->count()) onCancelPreview(nullptr);
+        auto selected = getSelectedObjects();
+        if (!selected || selected->count() == 0) {
+            FLAlertLayer::create("Jide","Select the structure you want to decorate first.","OK")->show();
             return;
         }
-        auto editor=LevelEditorLayer::get();
-        if(!editor) return;
-        auto items=buildDecoration(selected,STYLES[g_style]);
-        if(items.empty()) {
-            FLAlertLayer::create("Jide","The selection contains no usable objects. EDL decoration structures are supported; select the structure objects, including decoration pieces, and try again.","OK")->show();
+        m_fields->sourceSelection = CCArray::createWithArray(selected);
+        auto editor = LevelEditorLayer::get();
+        if (!editor) return;
+        auto items = buildDecoration(m_fields->sourceSelection, STYLES[g_style]);
+        if (items.empty()) {
+            FLAlertLayer::create("Jide","No usable structure was found in the selection.","OK")->show();
             return;
         }
-        // Capture the object count before insertion. Some GD builds return an
-        // empty array even when createObjectsFromString appended objects.
-        auto beforeArray = editor->getAllObjects();
-        unsigned beforeCount = beforeArray ? beforeArray->count() : 0;
-        auto created=editor->createObjectsFromString(serialize(items),true,true);
-        if(!created || created->count()==0) {
-            auto afterArray = editor->getAllObjects();
-            if(afterArray && afterArray->count() > beforeCount) {
+        auto before = editor->getAllObjects();
+        unsigned beforeCount = before ? before->count() : 0;
+        auto created = editor->createObjectsFromString(serialize(items),true,true);
+        if (!created || created->count() == 0) {
+            auto after = editor->getAllObjects();
+            if (after && after->count() > beforeCount) {
                 created = CCArray::create();
-                for(unsigned i=beforeCount; i<afterArray->count(); ++i) {
-                    if(auto obj=static_cast<GameObject*>(afterArray->objectAtIndex(i)))
-                        created->addObject(obj);
-                }
+                for (unsigned i=beforeCount; i<after->count(); ++i)
+                    if (auto obj = static_cast<GameObject*>(after->objectAtIndex(i))) created->addObject(obj);
             }
         }
-        if(!created || created->count()==0) {
-            FLAlertLayer::create("Jide","GD did not create any decoration objects. Check that the selected objects are editable blocks.","OK")->show();
+        if (!created || created->count() == 0) {
+            FLAlertLayer::create("Jide","GD could not create the preview objects.","OK")->show();
             return;
         }
-        auto const& st=STYLES[g_style];
-        for(auto obj:CCArrayExt<GameObject*>(created)) {
-            if(!obj) continue;
+        m_fields->previewObjects = CCArray::createWithArray(created);
+        auto const& st = STYLES[g_style];
+        for (auto obj : CCArrayExt<GameObject*>(m_fields->previewObjects)) {
+            if (!obj) continue;
             obj->setObjectColor(st.main);
             obj->setChildColor(st.detail);
             obj->setGlowColor(st.accent);
             obj->updateObjectEditorColor();
+            obj->setOpacity(145);
         }
-        editor->addToUndoList(UndoObject::createWithArray(created,UndoCommand::Paste),false);
         deselectAll();
-        selectObjects(created,true);
+        m_fields->previewButton->setVisible(false);
+        m_fields->cancelButton->setVisible(true);
+        m_fields->confirmButton->setVisible(true);
+        Notification::create("Preview mode — Cancel to remove, Apply to keep",NotificationIcon::Info)->show();
+    }
+
+    void onCancelPreview(CCObject*) {
+        auto editor = LevelEditorLayer::get();
+        if (editor && m_fields->previewObjects) {
+            for (auto obj : CCArrayExt<GameObject*>(m_fields->previewObjects)) {
+                if (obj) editor->removeObject(obj, false);
+            }
+        }
+        m_fields->previewObjects = nullptr;
+        m_fields->sourceSelection = nullptr;
+        if (m_fields->previewButton) m_fields->previewButton->setVisible(true);
+        if (m_fields->cancelButton) m_fields->cancelButton->setVisible(false);
+        if (m_fields->confirmButton) m_fields->confirmButton->setVisible(false);
+    }
+
+    void onConfirmPreview(CCObject*) {
+        auto editor = LevelEditorLayer::get();
+        if (!editor || !m_fields->previewObjects || !m_fields->previewObjects->count()) return;
+        auto kept = CCArray::createWithArray(m_fields->previewObjects);
+        editor->addToUndoList(UndoObject::createWithArray(kept,UndoCommand::Paste),false);
+        deselectAll();
+        selectObjects(kept,true);
         updateButtons();
-        Notification::create(fmt::format("{}: placed {} decor pieces",st.name,created->count()),NotificationIcon::Success)->show();
+        Notification::create(fmt::format("{}: applied {} decor pieces",STYLES[g_style].name,kept->count()),NotificationIcon::Success)->show();
+        m_fields->previewObjects = nullptr;
+        m_fields->sourceSelection = nullptr;
+        m_fields->previewButton->setVisible(true);
+        m_fields->cancelButton->setVisible(false);
+        m_fields->confirmButton->setVisible(false);
         m_fields->panel->setVisible(false);
         m_fields->controls->setVisible(false);
-    }
-};
+    }};
 
 
 class $modify(JideHelloLayer, MenuLayer) {

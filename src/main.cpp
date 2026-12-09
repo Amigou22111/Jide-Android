@@ -348,17 +348,17 @@ std::vector<Deco> buildDecoration(CCArray* selected, JideStyle const& st) {
     // Build a coarse occupancy map from the actual selected object positions.
     // This lets the generated frame follow concave / stepped EDL structures
     // instead of treating every selection as one large rectangle.
-    std::unordered_set<long long> occupied;
+    std::unordered_set<unsigned long long> occupied;
     for (auto raw : CCArrayExt<GameObject*>(selected)) {
         if (!raw || raw->m_isTrigger) continue;
         auto p = raw->getPosition();
         auto gx = static_cast<int>(std::lround(p.x / 30.f));
         auto gy = static_cast<int>(std::lround(p.y / 30.f));
-        long long key = (static_cast<long long>(gx) << 32) ^ static_cast<unsigned int>(gy);
+        unsigned long long key = (static_cast<unsigned long long>(static_cast<unsigned int>(gx)) << 32) | static_cast<unsigned int>(gy);
         occupied.insert(key);
     }
     auto hasCell = [&occupied](int x, int y) {
-        long long key = (static_cast<long long>(x) << 32) ^ static_cast<unsigned int>(y);
+        unsigned long long key = (static_cast<unsigned long long>(static_cast<unsigned int>(x)) << 32) | static_cast<unsigned int>(y);
         return occupied.find(key) != occupied.end();
     };
     unsigned edgeCount = 0;

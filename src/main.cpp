@@ -330,7 +330,7 @@ std::vector<Deco> buildDecoration(CCArray* selected, JideStyle const& st) {
     float minX = 1e9f, minY = 1e9f, maxX = -1e9f, maxY = -1e9f;
     unsigned validCount = 0;
     for (auto raw : CCArrayExt<GameObject*>(selected)) {
-        if (!raw || raw->m_isTrigger || raw->m_isDecoration || raw->m_isDecoration2 || raw->m_isNoTouch) continue;
+        if (!raw || raw->m_isTrigger) continue; // Accept EDL-built decoration structures too.
         auto r = raw->getObjectRect();
         auto p = raw->getPosition();
         float l = r.size.width > 0.f ? r.origin.x : p.x - 15.f;
@@ -643,7 +643,7 @@ class $modify(JideEditorUI, EditorUI) {
         if(!editor) return;
         auto items=buildDecoration(selected,STYLES[g_style]);
         if(items.empty()) {
-            FLAlertLayer::create("Jide","No supported gameplay objects were found in the selection.","OK")->show();
+            FLAlertLayer::create("Jide","The selection contains no usable objects. EDL decoration structures are supported; select the structure objects, including decoration pieces, and try again.","OK")->show();
             return;
         }
         // Capture the object count before insertion. Some GD builds return an

@@ -71,15 +71,21 @@ std::vector<Deco> buildDecoration(CCArray* selected, JideStyle const& st) {
         auto rect = raw->getObjectRect();
         float w = std::max(30.f, rect.size.width);
         float h = std::max(30.f, rect.size.height);
-        float left = p.x - w * .5f, right = p.x + w * .5f;
-        float bottom = p.y - h * .5f, top = p.y + h * .5f;
-        float cx = p.x, cy = p.y;
+        // Use the object's editor-space center, but fall back to its transform
+        // if a custom object reports an empty rectangle.
+        float cx = (rect.size.width > 0.f && rect.size.height > 0.f)
+            ? rect.origin.x + rect.size.width * .5f : p.x;
+        float cy = (rect.size.width > 0.f && rect.size.height > 0.f)
+            ? rect.origin.y + rect.size.height * .5f : p.y;
+        float left = cx - w * .5f, right = cx + w * .5f;
+        float bottom = cy - h * .5f, top = cy + h * .5f;
         float unit = std::clamp(std::min(w,h) / 30.f, .75f, 4.f);
+        float frameScale = std::clamp(w / 30.f, .8f, 5.f);
         int phase = static_cast<int>(index % 4);
 
         // A restrained base frame is shared by all styles.
-        push(out, 468, cx, top + 5.f, 0.f, std::max(1.f,w/30.f), .8f, 1);
-        push(out, 468, cx, bottom - 5.f, 0.f, std::max(1.f,w/30.f), .8f, 1);
+        push(out, 468, cx, top + 5.f * unit, 0.f, frameScale, .8f, 1);
+        push(out, 468, cx, bottom - 5.f * unit, 0.f, frameScale, .8f, 1);
 
         switch (st.motif) {
             case 0: // orbital / celestial
@@ -127,7 +133,7 @@ std::vector<Deco> buildDecoration(CCArray* selected, JideStyle const& st) {
             push(out, 1011, cx, top+3.f, 0, std::max(1.f,w/45.f), .7f, -1);
         }
         ++index;
-        if (out.size() > 900) break;
+        if (out.size() >= 900) break;
     }
     return out;
 }
@@ -178,7 +184,7 @@ class $modify(JideEditorUI, EditorUI) {
         addChild(toggle,1200);
         m_fields->toggleMenu = toggle;
 
-        constexpr float W=340.f, H=252.f;
+        constexpr float W=360.f, H=280.f;
         auto panel=CCLayerColor::create({8,13,23,250},W,H);
         panel->setContentSize({W,H});
         float uiScale = std::min(1.f, (win.width-24.f)/W);
@@ -192,34 +198,34 @@ class $modify(JideEditorUI, EditorUI) {
         top->setPosition({0,H-3}); panel->addChild(top);
         auto side=CCLayerColor::create({23,61,72,255},3.f,H);
         panel->addChild(side);
-        auto header=CCLayerColor::create({13,23,34,255},W-3.f,48.f);
-        header->setPosition({3,H-51.f}); panel->addChild(header);
-        addText(panel,"JIDE",17,225,.52f,{220,250,245});
-        addText(panel,"DECORATION WORKSPACE",77,225,.29f,{111,221,207});
-        addText(panel,"PROCEDURAL EDITOR  /  LOCAL PRESETS",17,205,.22f,{111,137,157});
+        auto header=CCLayerColor::create({13,23,34,255},W-3.f,54.f);
+        header->setPosition({3,H-57.f}); panel->addChild(header);
+        addText(panel,"JIDE",18,252,.58f,{232,250,248});
+        addText(panel,"DECORATION STUDIO",88,252,.30f,{111,221,207});
+        addText(panel,"OFFLINE GENERATOR  /  10 BUILT-IN STYLES",18,230,.22f,{111,137,157});
 
-        auto section=CCLayerColor::create({13,22,33,255},W-30.f,82.f);
-        section->setPosition({15,145}); panel->addChild(section);
-        m_fields->styleName=label(STYLES[g_style].name,.72f,{245,249,255});
-        if(m_fields->styleName){m_fields->styleName->setAnchorPoint({0,0.5f});m_fields->styleName->setPosition({28,199});panel->addChild(m_fields->styleName);}
+        auto section=CCLayerColor::create({13,22,33,255},W-32.f,82.f);
+        section->setPosition({16,160}); panel->addChild(section);
+        auto accent=CCLayerColor::create({35,179,164,255},3.f,54.f);
+        accent->setPosition({16,174}); panel->addChild(accent);
+        m_fields->styleName=label(STYLES[g_style].name,.76f,{245,249,255});
+        if(m_fields->styleName){m_fields->styleName->setAnchorPoint({0,0.5f});m_fields->styleName->setPosition({29,216});panel->addChild(m_fields->styleName);}
         m_fields->family=label(STYLES[g_style].family,.27f,{101,220,204});
-        if(m_fields->family){m_fields->family->setAnchorPoint({0,0.5f});m_fields->family->setPosition({28,178});panel->addChild(m_fields->family);}
-        m_fields->description=label(STYLES[g_style].description,.26f,{172,188,203});
-        if(m_fields->description){m_fields->description->setAnchorPoint({0,0.5f});m_fields->description->setPosition({28,158});panel->addChild(m_fields->description);}
-        addText(panel,"STYLE PREVIEW",18,132,.23f,{111,221,207});
+        if(m_fields->family){m_fields->family->setAnchorPoint({0,0.5f});m_fields->family->setPosition({29,192});panel->addChild(m_fields->family);}
+        m_fields->description=label(STYLES[g_style].description,.235f,{172,188,203});
+        if(m_fields->description){m_fields->description->setAnchorPoint({0,0.5f});m_fields->description->setPosition({29,171});panel->addChild(m_fields->description);}
+        addText(panel,"LIVE STYLE PREVIEW",18,146,.23f,{111,221,207});
 
         auto preview=CCDrawNode::create();
-        preview->drawSegment({0,0},{278,0},1.f,{.12f,.25f,.31f,.8f});
-        preview->drawSegment({278,0},{278,61},1.f,{.12f,.25f,.31f,.8f});
-        preview->drawSegment({278,61},{0,61},1.f,{.12f,.25f,.31f,.8f});
-        preview->drawSegment({0,61},{0,0},1.f,{.12f,.25f,.31f,.8f});
-        preview->drawSegment({16,30},{262,30},1.4f,{.20f,.30f,.38f,1});
-        preview->drawSegment({30,17},{30,44},1.2f,{.22f,.45f,.48f,1});
-        preview->drawSegment({248,17},{248,44},1.2f,{.22f,.45f,.48f,1});
-        preview->drawDot({30,30},5,{.2f,.75f,.72f,1});
-        preview->drawDot({248,30},5,{.2f,.75f,.72f,1});
-        preview->setPosition({30,57});
+        preview->drawRect(CCRect(0,0,296,62), {.035f,.065f,.095f,.95f}, 1.f, {.12f,.25f,.31f,.8f});
+        preview->drawSegment({16,31},{280,31},1.4f,{.20f,.30f,.38f,1});
+        preview->drawSegment({30,17},{30,45},1.2f,{.22f,.45f,.48f,1});
+        preview->drawSegment({266,17},{266,45},1.2f,{.22f,.45f,.48f,1});
+        preview->drawDot({30,31},5,{.2f,.75f,.72f,1});
+        preview->drawDot({266,31},5,{.2f,.75f,.72f,1});
+        preview->setPosition({32,76});
         panel->addChild(preview);
+        addText(panel,"SELECT BLOCKS  /  PICK A STYLE  /  BUILD",18,56,.22f,{132,157,174});
         m_fields->preview=preview;
         refresh();
 
@@ -230,7 +236,7 @@ class $modify(JideEditorUI, EditorUI) {
             ButtonSprite::create("BUILD DECORATION",146,0,.62f,true,"goldFont.fnt","GJ_button_01.png",28.f),
             this,menu_selector(JideEditorUI::onApply)
         );
-        prev->setPosition({32,18}); next->setPosition({W-32,18}); apply->setPosition({W*.5f,18});
+        prev->setPosition({34,24}); next->setPosition({W-34,24}); apply->setPosition({W*.5f,24});
         menu->addChild(prev);menu->addChild(next);menu->addChild(apply);
         // Keep controls in the panel's local coordinate space.
         // A separate menu positioned at panel->getPosition() offsets every
@@ -251,14 +257,15 @@ class $modify(JideEditorUI, EditorUI) {
         if(m_fields->description)m_fields->description->setString(s.description);
         if(m_fields->preview) {
             m_fields->preview->clear();
-            m_fields->preview->drawRect(CCRect(0,0,278,61), {.035f,.065f,.095f,.95f}, 1.f, {.12f,.25f,.31f,.8f});
+            m_fields->preview->drawRect(CCRect(0,0,296,62), {.035f,.065f,.095f,.95f}, 1.f, {.12f,.25f,.31f,.8f});
             auto col=[](ccColor3B c){return ccc4f(c.r/255.f,c.g/255.f,c.b/255.f,1.f);};
             auto a=col(s.main), b=col(s.detail), c=col(s.accent);
             auto d=m_fields->preview;
-            d->drawSegment({16,30},{262,30},2.f,a);
-            d->drawSegment({30,17},{30,44},2.f,b); d->drawSegment({248,17},{248,44},2.f,b);
-            d->drawDot({30,30},6,c); d->drawDot({248,30},6,c);
-            d->drawDot({139,30},3.5f,b); d->drawSegment({139,18},{139,42},1.f,c);
+            d->drawSegment({16,31},{280,31},2.f,a);
+            d->drawSegment({30,17},{30,45},2.f,b); d->drawSegment({266,17},{266,45},2.f,b);
+            d->drawDot({30,31},6,c); d->drawDot({266,31},6,c);
+            d->drawDot({148,31},4.f,b); d->drawSegment({148,18},{148,44},1.f,c);
+            d->drawDot({94,31},2.5f,c); d->drawDot({202,31},2.5f,c);
         }
     }
 

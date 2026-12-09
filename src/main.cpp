@@ -584,7 +584,7 @@ class $modify(JideEditorUI, EditorUI) {
 
         // A short tap opens the studio; dragging repositions the floating J
         // button and stores its location for the next editor session.
-        auto dragListener = EventListenerTouchOneByOne::create();
+        auto dragListener = CCEventListenerTouchOneByOne::create();
         dragListener->setSwallowTouches(true);
         dragListener->onTouchBegan = [this](CCTouch* touch, CCEvent*) {
             if (!m_fields->toggleMenu || !m_fields->toggleMenu->isVisible()) return false;
@@ -614,7 +614,7 @@ class $modify(JideEditorUI, EditorUI) {
             Mod::get()->setSavedValue("toggle-y", pos.y);
             if (!m_fields->movedToggle) onToggle(nullptr);
         };
-        _eventDispatcher->addEventListenerWithSceneGraphPriority(dragListener, toggle);
+        CCDirector::sharedDirector()->getEventDispatcher()->addEventListenerWithSceneGraphPriority(dragListener, toggle);
 
         constexpr float W=360.f, H=320.f;
         auto panel=CCLayerColor::create({8,13,23,250},W,H);

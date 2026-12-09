@@ -1,9 +1,9 @@
 {
-  "geode": "4.0.0",
-  "gd": { "android": "2.2081" },
+  "geode": "6.1.0",
+  "gd": { "android": "2.2091" },
   "id": "jide.decoration",
   "name": "Jide",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "developer": "Amigou22111",
   "description": "Apply visual palettes to selected Geometry Dash editor objects."
 }

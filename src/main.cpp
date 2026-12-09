@@ -216,9 +216,12 @@ class $modify(JideEditorUI, EditorUI) {
         );
         prev->setPosition({29,15}); next->setPosition({287,15}); apply->setPosition({158,15});
         menu->addChild(prev);menu->addChild(next);menu->addChild(apply);
-        menu->setPosition(panel->getPosition());
+        // Keep controls in the panel's local coordinate space.
+        // A separate menu positioned at panel->getPosition() offsets every
+        // button twice on Android and leaves the visible controls unclickable.
+        menu->setPosition({0.f,0.f});
         menu->setContentSize({W,H});
-        addChild(menu,1191);
+        panel->addChild(menu,20);
         m_fields->controls=menu;
         panel->setVisible(false); menu->setVisible(false);
         return true;

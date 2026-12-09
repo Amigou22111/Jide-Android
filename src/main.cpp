@@ -17,7 +17,17 @@ constexpr JideStyle styles[] = {
     {"ANTARCTIC", "Ice blue / white", {95,205,255}, {190,245,255}, {70,170,255}, 200},
     {"TECH", "Mint / electric blue", {70,230,190}, {90,150,255}, {50,255,205}, 190},
     {"NEBULA", "Purple / magenta", {150,75,235}, {245,90,210}, {180,65,255}, 205},
-    {"SOLAR", "Gold / orange", {255,185,55}, {255,105,45}, {255,165,55}, 210}
+    {"SOLAR", "Gold / orange", {255,185,55}, {255,105,45}, {255,165,55}, 210},
+        {"AQUAMARINE","Deep ocean teal and luminous seafoam",{25,180,165},{145,245,220},{40,255,220},220},
+    {"ABYSS","Midnight navy and cold blue",{18,38,86},{55,130,220},{35,105,255},230},
+    {"BLOODBATH","Dark crimson and ember red",{125,12,28},{235,45,55},{255,35,25},235},
+    {"AURORA","Emerald, cyan and violet northern lights",{45,220,150},{85,155,255},{170,95,255},215},
+    {"SAKURA","Cherry blossom pink and pearl",{245,145,185},{255,220,230},{255,115,190},200},
+    {"VOLCANIC","Molten amber and lava orange",{255,95,25},{255,190,55},{255,65,10},235},
+    {"PHANTOM","Spectral silver and violet",{105,105,145},{195,185,235},{145,125,255},180},
+    {"VERDANT","Forest green and bioluminescent lime",{25,105,65},{145,225,95},{95,255,105},205},
+    {"TWILIGHT","Dusk purple, rose and fading blue",{95,65,155},{220,105,155},{115,115,255},210},
+    {"GLACIER","Glacial turquoise and frost",{85,190,215},{215,250,255},{95,220,255},220}
 };
 constexpr size_t styleCount = sizeof(styles) / sizeof(styles[0]);
 size_t currentStyle = 0;

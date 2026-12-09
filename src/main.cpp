@@ -528,6 +528,11 @@ class $modify(JideEditorUI, EditorUI) {
 
         CCLayerColor* panel = nullptr;
         CCMenu* controls = nullptr;
+        CCMenu* decorOptions = nullptr;
+        CCMenu* cameraOptions = nullptr;
+        CCMenu* effectsOptions = nullptr;
+        CCMenu* tabMenu = nullptr;
+        int activeTab = 0;
         CCArray* previewObjects = nullptr;
         CCArray* sourceSelection = nullptr;
         CCMenuItemSpriteExtra* previewButton = nullptr;
@@ -673,38 +678,12 @@ class $modify(JideEditorUI, EditorUI) {
             ButtonSprite::create("APPLY",92,0,.58f,true,"goldFont.fnt","GJ_button_01.png",26.f),
             this,menu_selector(JideEditorUI::onConfirmPreview)
         );
-        auto ambienceButton=CCMenuItemSpriteExtra::create(
-            ButtonSprite::create("AMBIENCE ON",104,0,.48f,true,"goldFont.fnt","GJ_button_01.png",22.f),
-            this,menu_selector(JideEditorUI::onToggleAmbience)
-        );
-        auto paletteButton=CCMenuItemSpriteExtra::create(
-            ButtonSprite::create("PALETTE 1",92,0,.48f,true,"goldFont.fnt","GJ_button_01.png",22.f),
-            this,menu_selector(JideEditorUI::onNextPalette)
-        );
-        auto cameraButton=CCMenuItemSpriteExtra::create(
-            ButtonSprite::create("CAMERA ON",92,0,.43f,true,"goldFont.fnt","GJ_button_01.png",22.f),
-            this,menu_selector(JideEditorUI::onToggleCamera)
-        );
-        auto waterButton=CCMenuItemSpriteExtra::create(
-            ButtonSprite::create("WATER FX ON",92,0,.43f,true,"goldFont.fnt","GJ_button_01.png",22.f),
-            this,menu_selector(JideEditorUI::onToggleWater)
-        );
         prev->setPosition({34,24}); next->setPosition({W-34,24});
         previewButton->setPosition({W*.5f,24});
         cancelButton->setPosition({W*.5f-54,24});
         confirmButton->setPosition({W*.5f+54,24});
-        ambienceButton->setPosition({W*.5f-118,56});
-        paletteButton->setPosition({W*.5f,56});
-        cameraButton->setPosition({W*.5f+118,56});
-        waterButton->setPosition({W*.5f,88});
-        menu->addChild(prev);menu->addChild(next);
+        menu->addChild(prev); menu->addChild(next);
         menu->addChild(previewButton); menu->addChild(cancelButton); menu->addChild(confirmButton);
-        menu->addChild(ambienceButton); menu->addChild(paletteButton);
-        menu->addChild(cameraButton); menu->addChild(waterButton);
-        cancelButton->setVisible(false); confirmButton->setVisible(false);
-        // Keep controls in the panel's local coordinate space.
-        // A separate menu positioned at panel->getPosition() offsets every
-        // button twice on Android and leaves the visible controls unclickable.
         menu->setContentSize({W,H});
         menu->setAnchorPoint({0.f,0.f});
         menu->setPosition({0.f,0.f});
@@ -713,6 +692,72 @@ class $modify(JideEditorUI, EditorUI) {
         m_fields->previewButton=previewButton;
         m_fields->cancelButton=cancelButton;
         m_fields->confirmButton=confirmButton;
+        cancelButton->setVisible(false); confirmButton->setVisible(false);
+
+        // Separate functional pages keep the studio compact instead of stacking
+        // every generation control into one crowded row.
+        auto decorOptions = CCMenu::create();
+        auto cameraOptions = CCMenu::create();
+        auto effectsOptions = CCMenu::create();
+        auto ambienceButton=CCMenuItemSpriteExtra::create(
+            ButtonSprite::create(g_ambience ? "AMBIENCE ON" : "AMBIENCE OFF",104,0,.48f,true,"goldFont.fnt","GJ_button_01.png",22.f),
+            this,menu_selector(JideEditorUI::onToggleAmbience)
+        );
+        auto paletteButton=CCMenuItemSpriteExtra::create(
+            ButtonSprite::create("PALETTE 1",92,0,.48f,true,"goldFont.fnt","GJ_button_01.png",22.f),
+            this,menu_selector(JideEditorUI::onNextPalette)
+        );
+        ambienceButton->setPosition({W*.5f-58,56});
+        paletteButton->setPosition({W*.5f+58,56});
+        decorOptions->addChild(ambienceButton);
+        decorOptions->addChild(paletteButton);
+
+        auto cameraButton=CCMenuItemSpriteExtra::create(
+            ButtonSprite::create(g_cameraEnabled ? "CAMERA ON" : "CAMERA OFF",112,0,.48f,true,"goldFont.fnt","GJ_button_01.png",22.f),
+            this,menu_selector(JideEditorUI::onToggleCamera)
+        );
+        cameraButton->setPosition({W*.5f,56});
+        cameraOptions->addChild(cameraButton);
+
+        auto waterButton=CCMenuItemSpriteExtra::create(
+            ButtonSprite::create(g_waterEnabled ? "WATER FX ON" : "WATER FX OFF",112,0,.48f,true,"goldFont.fnt","GJ_button_01.png",22.f),
+            this,menu_selector(JideEditorUI::onToggleWater)
+        );
+        waterButton->setPosition({W*.5f,56});
+        effectsOptions->addChild(waterButton);
+
+        for (auto options : {decorOptions,cameraOptions,effectsOptions}) {
+            options->setContentSize({W,H});
+            options->setAnchorPoint({0.f,0.f});
+            options->setPosition({0.f,0.f});
+            panel->addChild(options,21);
+        }
+        m_fields->decorOptions=decorOptions;
+        m_fields->cameraOptions=cameraOptions;
+        m_fields->effectsOptions=effectsOptions;
+
+        auto tabs=CCMenu::create();
+        const char* tabNames[]={"DECOR","CAMERA","EFFECTS"};
+        SEL_MenuHandler tabCallbacks[]={menu_selector(JideEditorUI::onTabDecor),menu_selector(JideEditorUI::onTabCamera),menu_selector(JideEditorUI::onTabEffects)};
+        float tabX[]={74.f,180.f,286.f};
+        for(int i=0;i<3;i++){
+            auto tab=CCMenuItemSpriteExtra::create(
+                ButtonSprite::create(tabNames[i],88,0,.48f,true,"goldFont.fnt",i==0?"GJ_button_01.png":"GJ_button_05.png",22.f),
+                this,tabCallbacks[i]
+            );
+            tab->setPosition({tabX[i],104});
+            tabs->addChild(tab);
+        }
+        tabs->setContentSize({W,H});
+        tabs->setAnchorPoint({0.f,0.f});
+        tabs->setPosition({0.f,0.f});
+        panel->addChild(tabs,22);
+        m_fields->tabMenu=tabs;
+        m_fields->decorOptions->setVisible(true);
+        m_fields->cameraOptions->setVisible(false);
+        m_fields->effectsOptions->setVisible(false);
+        m_fields->activeTab=0;
+
 
         auto access = CCLayerColor::create({7,12,21,255},W,H);
         panel->addChild(access,30);
@@ -857,6 +902,29 @@ class $modify(JideEditorUI, EditorUI) {
     }
     void onPrev(CCObject*) {g_style=(g_style+STYLE_COUNT-1)%STYLE_COUNT;animateStyleChange();}
     void onNext(CCObject*) {g_style=(g_style+1)%STYLE_COUNT;animateStyleChange();}
+
+    void setActiveTab(int tab) {
+        m_fields->activeTab = std::clamp(tab,0,2);
+        if(m_fields->decorOptions)m_fields->decorOptions->setVisible(m_fields->activeTab==0);
+        if(m_fields->cameraOptions)m_fields->cameraOptions->setVisible(m_fields->activeTab==1);
+        if(m_fields->effectsOptions)m_fields->effectsOptions->setVisible(m_fields->activeTab==2);
+        if(m_fields->tabMenu) {
+            auto children=m_fields->tabMenu->getChildren();
+            if(children) {
+                int i=0;
+                for(auto child : CCArrayExt<CCNode*>(children)) {
+                    if(auto item=typeinfo_cast<CCMenuItemSpriteExtra*>(child)) {
+                        auto sprite=typeinfo_cast<ButtonSprite*>(item->getNormalImage());
+                        if(sprite) sprite->setColor(i==m_fields->activeTab ? ccColor3B{120,245,222} : ccColor3B{220,230,238});
+                    }
+                    ++i;
+                }
+            }
+        }
+    }
+    void onTabDecor(CCObject*) { setActiveTab(0); }
+    void onTabCamera(CCObject*) { setActiveTab(1); }
+    void onTabEffects(CCObject*) { setActiveTab(2); }
 
     void onToggleAmbience(CCObject* sender) {
         g_ambience = !g_ambience;

@@ -910,14 +910,17 @@ class $modify(JideEditorUI, EditorUI) {
             return;
         }
         auto before = editor->getAllObjects();
-        unsigned beforeCount = before ? before->count() : 0;
+        std::unordered_set<GameObject*> beforeObjects;
+        if (before) for (auto obj : CCArrayExt<GameObject*>(before)) if (obj) beforeObjects.insert(obj);
         auto created = editor->createObjectsFromString(serialize(items),true,true);
         if (!created || created->count() == 0) {
+            // GD may return an empty array even when it created objects. Diff by
+            // pointer identity, not array index: editor objects may be sorted by X.
             auto after = editor->getAllObjects();
-            if (after && after->count() > beforeCount) {
+            if (after) {
                 created = CCArray::create();
-                for (unsigned i=beforeCount; i<after->count(); ++i)
-                    if (auto obj = static_cast<GameObject*>(after->objectAtIndex(i))) created->addObject(obj);
+                for (auto obj : CCArrayExt<GameObject*>(after))
+                    if (obj && !beforeObjects.contains(obj)) created->addObject(obj);
             }
         }
         if (!created || created->count() == 0) {
@@ -936,7 +939,7 @@ class $modify(JideEditorUI, EditorUI) {
         auto detailColor = palettes[g_palette][1];
         auto glowColor = palettes[g_palette][2];
         for (auto obj : CCArrayExt<GameObject*>(m_fields->previewObjects)) {
-            if (!obj) continue;
+            if (!obj || obj->m_isTrigger) continue;
             obj->setObjectColor(mainColor);
             obj->setChildColor(detailColor);
             obj->setGlowColor(glowColor);
@@ -958,6 +961,11 @@ class $modify(JideEditorUI, EditorUI) {
             }
         }
         m_fields->previewObjects = nullptr;
+        if (m_fields->sourceSelection && m_fields->sourceSelection->count()) {
+            deselectAll();
+            selectObjects(m_fields->sourceSelection,true);
+            updateButtons();
+        }
         m_fields->sourceSelection = nullptr;
         if (m_fields->previewButton) m_fields->previewButton->setVisible(true);
         if (m_fields->cancelButton) m_fields->cancelButton->setVisible(false);

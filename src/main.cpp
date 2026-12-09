@@ -10,6 +10,8 @@
 #include <vector>
 #include <unordered_set>
 #include <cctype>
+#include <functional>
+#include <Geode/cocos/touch_dispatcher/CCTouchDispatcher.h>
 
 using namespace geode::prelude;
 
@@ -541,6 +543,32 @@ void addText(CCNode* n, char const* s, float x, float y, float scale, ccColor3B 
 }
 }
 
+class JideToggleDragDelegate : public CCObject, public CCTargetedTouchDelegate {
+public:
+    std::function<bool(CCTouch*, CCEvent*)> began;
+    std::function<void(CCTouch*, CCEvent*)> moved;
+    std::function<void(CCTouch*, CCEvent*)> ended;
+    std::function<void(CCTouch*, CCEvent*)> cancelled;
+
+    static JideToggleDragDelegate* create() {
+        auto ret = new JideToggleDragDelegate();
+        if (ret) { ret->autorelease(); return ret; }
+        return nullptr;
+    }
+    bool ccTouchBegan(CCTouch* touch, CCEvent* event) override {
+        return began ? began(touch, event) : false;
+    }
+    void ccTouchMoved(CCTouch* touch, CCEvent* event) override {
+        if (moved) moved(touch, event);
+    }
+    void ccTouchEnded(CCTouch* touch, CCEvent* event) override {
+        if (ended) ended(touch, event);
+    }
+    void ccTouchCancelled(CCTouch* touch, CCEvent* event) override {
+        if (cancelled) cancelled(touch, event);
+    }
+};
+
 class $modify(JideEditorUI, EditorUI) {
     struct Fields : TextInputDelegate {
         std::string enteredKey;
@@ -562,6 +590,7 @@ class $modify(JideEditorUI, EditorUI) {
         CCMenuItemSpriteExtra* cancelButton = nullptr;
         CCMenuItemSpriteExtra* confirmButton = nullptr;
         CCMenu* toggleMenu = nullptr;
+        JideToggleDragDelegate* dragListener = nullptr;
         bool draggingToggle = false;
         bool movedToggle = false;
         CCPoint toggleTouchOffset = {0,0};
@@ -607,9 +636,8 @@ class $modify(JideEditorUI, EditorUI) {
 
         // A short tap opens the studio; dragging repositions the floating J
         // button and stores its location for the next editor session.
-        auto dragListener = CCEventListenerTouchOneByOne::create();
-        dragListener->setSwallowTouches(true);
-        dragListener->onTouchBegan = [this](CCTouch* touch, CCEvent*) {
+        auto dragListener = JideToggleDragDelegate::create();
+        dragListener->began = [this](CCTouch* touch, CCEvent*) {
             if (!m_fields->toggleMenu || !m_fields->toggleMenu->isVisible()) return false;
             auto local = m_fields->toggleMenu->convertToNodeSpace(touch->getLocation());
             if (!CCRect(0,0,44,44).containsPoint(local)) return false;
@@ -620,7 +648,7 @@ class $modify(JideEditorUI, EditorUI) {
             m_fields->toggleTouchOffset = ccpSub(m_fields->toggleMenu->getPosition(), inParent);
             return true;
         };
-        dragListener->onTouchMoved = [this, win](CCTouch* touch, CCEvent*) {
+        dragListener->moved = [this, win](CCTouch* touch, CCEvent*) {
             if (!m_fields->draggingToggle || !m_fields->toggleMenu) return;
             auto inParent = this->convertToNodeSpace(touch->getLocation());
             if (ccpDistance(inParent, m_fields->toggleTouchStart) > 7.f) m_fields->movedToggle = true;
@@ -629,7 +657,7 @@ class $modify(JideEditorUI, EditorUI) {
             pos.y = std::clamp(pos.y, 0.f, win.height - 44.f);
             m_fields->toggleMenu->setPosition(pos);
         };
-        dragListener->onTouchEnded = [this](CCTouch*, CCEvent*) {
+        dragListener->ended = [this](CCTouch*, CCEvent*) {
             if (!m_fields->draggingToggle) return;
             m_fields->draggingToggle = false;
             auto pos = m_fields->toggleMenu->getPosition();
@@ -637,7 +665,11 @@ class $modify(JideEditorUI, EditorUI) {
             Mod::get()->setSavedValue("toggle-y", pos.y);
             if (!m_fields->movedToggle) onToggle(nullptr);
         };
-        CCDirector::sharedDirector()->getEventDispatcher()->addEventListenerWithSceneGraphPriority(dragListener, toggle);
+        dragListener->cancelled = [this](CCTouch*, CCEvent*) {
+            m_fields->draggingToggle = false;
+        };
+        m_fields->dragListener = dragListener;
+        CCTouchDispatcher::get()->addTargetedDelegate(dragListener, -500, true);
 
         constexpr float W=360.f, H=320.f;
         auto panel=CCLayerColor::create({8,13,23,250},W,H);
@@ -814,6 +846,14 @@ class $modify(JideEditorUI, EditorUI) {
         return true;
     }
 
+
+    void onExit() override {
+        if (m_fields->dragListener) {
+            CCTouchDispatcher::get()->removeDelegate(m_fields->dragListener);
+            m_fields->dragListener = nullptr;
+        }
+        EditorUI::onExit();
+    }
 
     void refresh() {
         auto const& s=STYLES[g_style];

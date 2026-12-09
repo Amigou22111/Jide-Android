@@ -726,8 +726,9 @@ class $modify(JideHelloLayer, MenuLayer) {
         brand->setScale(.38f); brand->setColor({105,224,205});
         helloGroup->addChild(brand);
 
-        auto guide=CCNode::create();
+        auto guide=CCLayerColor::create({0,0,0,0},win.width,win.height);
         guide->setOpacity(0);
+        guide->setCascadeOpacityEnabled(true);
         intro->addChild(guide);
         m_fields->guideContent=guide;
         auto title=CCLabelBMFont::create("QUICK START","bigFont.fnt");
@@ -762,6 +763,7 @@ class $modify(JideHelloLayer, MenuLayer) {
 
     void showGuide() {
         if(!m_fields->intro || !m_fields->guideContent) return;
+        m_fields->intro->setOpacity(255);
         m_fields->helloContent->setVisible(false);
         m_fields->guideContent->setOpacity(0);
         m_fields->guideContent->runAction(CCSequence::create(

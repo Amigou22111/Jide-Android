@@ -4,7 +4,7 @@ Jide is an offline Geometry Dash editor assistant built for Geode.
 
 ## First launch
 1. JIDE shows a short HELLO animation once.
-2. A Quick Start guide explains the editor workflow.
+2. A Quick Start guide follows the animation.
 3. Open a level, select the structure, and open the floating J button.
 4. Enter one of the supplied keys in the access panel.
 
@@ -15,12 +15,18 @@ Jide is an offline Geometry Dash editor assistant built for Geode.
 4. Press PREVIEW DECOR to spawn a temporary composition.
 5. CANCEL removes the temporary objects; APPLY keeps the generated objects in the level.
 
-## Generated content
-- Edge pieces now use matching Geometry Dash outline-top and outline-pillar objects rather than stretching one generic sprite for every edge.
-- Style-specific ornaments and optional ambient particles are added around the selected footprint.
-- The generator adds native 2.2 camera Zoom and Offset triggers at the section entry / centre / exit.
-- A native Shock Wave shader trigger is added as a soft ripple / drop-impact cue. It can be edited in Geometry Dash's Edit Object dialog.
-- The camera and shader cues are geometry-based defaults. Automatic beat detection from the level song and automatic music-synced camera placement are not implemented yet.
+## Generation controls
+- Ambience toggles the small atmosphere accents.
+- Palette cycles four color sets.
+- Camera toggles native 2.2 Zoom / Offset camera trigger placement.
+- Water FX toggles waterline objects, bubbles, and a native Shock Wave shader trigger.
+- Generated decorative objects are assigned to editor layers according to their role.
+
+## Important limits
+- Camera placement is currently based on the selected structure's bounds, not on audio analysis.
+- Automatic beat detection and music-synchronized camera placement are not implemented.
+- Water FX creates water-themed scene dressing and a Shock Wave cue. It does not create a full-screen underwater post-processing shader or change player physics.
+- The generated defaults are editable in the Geometry Dash editor.
 
 ## Activation
 The mod accepts the 250 keys distributed in `JIDE_KEYS.txt`. Key checking is local and offline. This is a lightweight access gate, not server-side licensing or tamper-proof security; keys embedded in a client mod can be extracted.

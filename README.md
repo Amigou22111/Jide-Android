@@ -1,17 +1,25 @@
-# Jide
+# Jide 0.5.2
 
-Geometry Dash Geode mod for Android.
+Jide is an offline Geometry Dash editor decoration tool for Geode.
 
-## Current editor interface
-- A visible JIDE panel is added to the editor.
-- Previous / next arrows switch between seven built-in style palettes.
-- APPLY colors the selected existing objects with alternating primary/secondary colors and applies glow color and opacity.
-- Built-in palette data is also shipped in `resources/templates/palettes.json`.
+## Android editor workflow
 
-## Main-menu launcher
-A JIDE button is added to the main menu. It opens the Jide Launcher catalog UI.
+1. Open a level in the editor.
+2. Select the gameplay blocks or structures to decorate.
+3. Tap the floating **J** button.
+4. Switch between the ten built-in visual styles.
+5. Press **BUILD DECORATION**.
 
-**Important:** this build contains the launcher interface and a catalog preview only. The remote package installer is not connected yet. Jide Effects and Jide Packs are marked as planned and are not installable modules in this version. The current palette templates are color presets, not prebuilt object-decoration prefabs.
+Jide places actual Geometry Dash decoration objects around the selected structure. The generated pieces are colored to match the chosen style, selected after placement, and grouped into one undo action. The generator is deterministic and works offline; it does not require an API key or network connection.
 
-## Android builds
-GitHub Actions builds Android32 and Android64 packages on each push.
+## Built-in styles
+
+COSMOS, VOIDLINE, CIRCUIT, FRACTURE, AURORA, GLACIER, AQUAMARINE, EMBER, MONOLITH and HALO.
+
+## Build targets
+
+GitHub Actions builds Android32, Android64 and Windows64 packages. Android64 is intended for most modern Android devices; Android32 is for devices running a 32-bit Android build.
+
+## Verification note
+
+A successful CI build confirms that the mod compiles and packages for that target. It does not replace an in-game test on a real Geometry Dash installation.

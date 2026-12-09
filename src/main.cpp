@@ -677,30 +677,30 @@ class $modify(JideEditorUI, EditorUI) {
     void onToggleAmbience(CCObject* sender) {
         g_ambience = !g_ambience;
         if (auto item = typeinfo_cast<CCMenuItemSpriteExtra*>(sender)) {
-            item->setNormalImage(ButtonSprite::create(g_ambience ? "AMBIENCE ON" : "AMBIENCE OFF",104,0,.48f,true,"goldFont.fnt","GJ_button_01.png",22.f));
+            item->setNormalImage(ButtonSprite::create(g_ambience ? "AMBIENCE  ON" : "AMBIENCE  OFF",142,0,.52f,true,"goldFont.fnt",g_ambience ? "GJ_button_01.png" : "GJ_button_05.png",24.f));
         }
         if (m_fields->previewObjects && m_fields->previewObjects->count()) onCancelPreview(nullptr);
     }
 
     void onNextPalette(CCObject* sender) {
         g_palette = (g_palette + 1) % 4;
-        static char const* names[] = {"PALETTE 1","PALETTE 2","PALETTE 3","PALETTE 4"};
+        static char const* names[] = {"PALETTE  1","PALETTE  2","PALETTE  3","PALETTE  4"};
         if (auto item = typeinfo_cast<CCMenuItemSpriteExtra*>(sender)) {
-            item->setNormalImage(ButtonSprite::create(names[g_palette],92,0,.48f,true,"goldFont.fnt","GJ_button_01.png",22.f));
+            item->setNormalImage(ButtonSprite::create(names[g_palette],142,0,.52f,true,"goldFont.fnt","GJ_button_01.png",24.f));
         }
         if (m_fields->previewObjects && m_fields->previewObjects->count()) onCancelPreview(nullptr);
     }
     void onToggleCamera(CCObject* sender) {
         g_cameraEnabled = !g_cameraEnabled;
         if (auto item = typeinfo_cast<CCMenuItemSpriteExtra*>(sender)) {
-            item->setNormalImage(ButtonSprite::create(g_cameraEnabled ? "CAMERA ON" : "CAMERA OFF",92,0,.43f,true,"goldFont.fnt","GJ_button_01.png",22.f));
+            item->setNormalImage(ButtonSprite::create(g_cameraEnabled ? "CAMERA CUES  ON" : "CAMERA CUES  OFF",190,0,.54f,true,"goldFont.fnt",g_cameraEnabled ? "GJ_button_01.png" : "GJ_button_05.png",24.f));
         }
         if (m_fields->previewObjects && m_fields->previewObjects->count()) onCancelPreview(nullptr);
     }
     void onToggleWater(CCObject* sender) {
         g_waterEnabled = !g_waterEnabled;
         if (auto item = typeinfo_cast<CCMenuItemSpriteExtra*>(sender)) {
-            item->setNormalImage(ButtonSprite::create(g_waterEnabled ? "WATER FX ON" : "WATER FX OFF",92,0,.43f,true,"goldFont.fnt","GJ_button_01.png",22.f));
+            item->setNormalImage(ButtonSprite::create(g_waterEnabled ? "WATER FX  ON" : "WATER FX  OFF",190,0,.54f,true,"goldFont.fnt",g_waterEnabled ? "GJ_button_01.png" : "GJ_button_05.png",24.f));
         }
         if (m_fields->previewObjects && m_fields->previewObjects->count()) onCancelPreview(nullptr);
     }

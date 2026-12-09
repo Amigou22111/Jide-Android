@@ -45,7 +45,7 @@ bool g_ambience = true;
 bool g_cameraEnabled = true;
 bool g_waterEnabled = true;
 size_t g_palette = 0;
-int g_detailLevel = 2;
+int g_detailLevel = 1;
 
 std::string num(float v) {
     auto s = fmt::format("{:.2f}", v);
@@ -565,7 +565,13 @@ class $modify(JideEditorUI, EditorUI) {
         d->clear();
         d->drawRect(CCRect(0,0,380,66),{.025f,.045f,.070f,.98f},1.f,{.13f,.24f,.30f,.9f});
         auto color=[](ccColor3B c){return ccc4f(c.r/255.f,c.g/255.f,c.b/255.f,1.f);};
-        auto a=color(s.main), b=color(s.detail), hi=color(s.accent);
+        static ccColor3B palettes[4][3] = {
+            {{34,39,93},{91,104,196},{164,184,255}},
+            {{18,83,91},{42,163,159},{143,244,224}},
+            {{91,43,29},{187,87,47},{255,185,105}},
+            {{48,53,61},{118,128,139},{216,225,232}}
+        };
+        auto a=color(palettes[g_palette][0]), b=color(palettes[g_palette][1]), hi=color(palettes[g_palette][2]);
         d->drawSegment({18,13},{362,13},1.6f,b);
         d->drawSegment({18,53},{362,53},1.6f,b);
         d->drawSegment({18,13},{18,53},1.6f,b);
@@ -764,13 +770,28 @@ class $modify(JideEditorUI, EditorUI) {
         auto mainColor = palettes[g_palette][0];
         auto detailColor = palettes[g_palette][1];
         auto glowColor = palettes[g_palette][2];
-        for (auto obj : CCArrayExt<GameObject*>(m_fields->previewObjects)) {
-            if (!obj || obj->m_isTrigger) continue;
-            obj->setObjectColor(mainColor);
-            obj->setChildColor(detailColor);
-            obj->setGlowColor(glowColor);
-            obj->updateObjectEditorColor();
-            obj->setOpacity(145);
+        if (m_fields->previewObjects->count() == items.size()) {
+            for (unsigned i=0; i<items.size(); ++i) {
+                auto obj=static_cast<GameObject*>(m_fields->previewObjects->objectAtIndex(i));
+                if (!obj || obj->m_isTrigger) continue;
+                auto layer=items[i].z;
+                auto base=layer<=2?mainColor:(layer<=4?detailColor:glowColor);
+                auto glow=layer<=2?detailColor:glowColor;
+                obj->setObjectColor(base);
+                obj->setChildColor(glow);
+                obj->setGlowColor(glow);
+                obj->updateObjectEditorColor();
+                obj->setOpacity(155);
+            }
+        } else {
+            for (auto obj : CCArrayExt<GameObject*>(m_fields->previewObjects)) {
+                if (!obj || obj->m_isTrigger) continue;
+                obj->setObjectColor(mainColor);
+                obj->setChildColor(detailColor);
+                obj->setGlowColor(glowColor);
+                obj->updateObjectEditorColor();
+                obj->setOpacity(155);
+            }
         }
         deselectAll();
         m_fields->previewButton->setVisible(false);

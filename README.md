@@ -22,8 +22,8 @@ Jide is a free Geometry Dash editor extension built for Geode.
 - Automatic music beat detection and beat-synchronized camera choreography are not included.
 - Water effects are scene dressing and a shader cue, not a full-screen underwater post-processing system or physics change.
 
-## Platforms
-GitHub Actions targets Android32, Android64 and Windows64.
+## Platforms and build artifacts
+GitHub Actions builds three separate packages: **Jide-Android32**, **Jide-Android64** and **Jide-Win64**. Download the required platform artifact from the latest successful Actions run. If an artifact is deleted, rerun the workflow by pushing a new commit; the build recreates all three packages.
 
 ## Verification
 CI success confirms compilation and packaging. It does not replace in-game testing. Check preview creation, cancel rollback, undo behavior and trigger behavior in Geometry Dash before publishing levels.

@@ -479,7 +479,13 @@ void addText(CCNode* n, char const* s, float x, float y, float scale, ccColor3B 
 }
 
 class $modify(JideEditorUI, EditorUI) {
-    struct Fields {
+    struct Fields : TextInputDelegate {
+        std::string enteredKey;
+        float panelScale = 1.f;
+        void textChanged(CCTextInputNode* node) override {
+            enteredKey = node ? node->getString() : "";
+        }
+
         CCLayerColor* panel = nullptr;
         CCMenu* controls = nullptr;
         CCArray* previewObjects = nullptr;
@@ -526,6 +532,8 @@ class $modify(JideEditorUI, EditorUI) {
         panel->setContentSize({W,H});
         float uiScale = std::min(1.f, (win.width-24.f)/W);
         panel->setScale(uiScale);
+        panel->setCascadeOpacityEnabled(true);
+        m_fields->panelScale = uiScale;
         panel->setPosition({std::max(12.f,win.width-W*uiScale-68.f),(win.height-H*uiScale)*.5f});
         panel->setID("jide-studio-panel"_spr);
         addChild(panel,1190);
@@ -619,7 +627,12 @@ class $modify(JideEditorUI, EditorUI) {
         auto keyInput = CCTextInputNode::create(310,34,"JIDE-XXXX-XXXX-XXXX","bigFont.fnt");
         keyInput->setPosition({W*.5f,157});
         keyInput->setString(Mod::get()->getSavedValue<std::string>("activation-key",""));
-        access->addChild(keyInput);
+        keyInput->setDelegate(m_fields.self());
+        m_fields->enteredKey = keyInput->getString();
+        auto inputBack = CCLayerColor::create({17,31,43,255},310.f,38.f);
+        inputBack->setPosition({25.f,138.f});
+        access->addChild(inputBack,0);
+        access->addChild(keyInput,1);
         m_fields->keyInput = keyInput;
         auto activateMenu = CCMenu::create();
         auto activateButton = CCMenuItemSpriteExtra::create(
@@ -682,16 +695,48 @@ class $modify(JideEditorUI, EditorUI) {
         }
     }
 
-    void onToggle(CCObject*) {
-        bool show=!m_fields->panel->isVisible();
-        m_fields->panel->setVisible(show);
+    void setPanelOpen(bool show) {
+        auto panel = m_fields->panel;
+        if (!panel) return;
         bool unlocked = isValidJideKey(Mod::get()->getSavedValue<std::string>("activation-key",""));
         m_fields->accessPanel->setVisible(show && !unlocked);
         m_fields->controls->setVisible(show && unlocked);
+        panel->stopAllActions();
+        if (show) {
+            panel->setVisible(true);
+            panel->setScale(m_fields->panelScale * .92f);
+            panel->setOpacity(0);
+            panel->runAction(CCSpawn::create(
+                CCEaseBackOut::create(CCScaleTo::create(.24f,m_fields->panelScale)),
+                CCFadeTo::create(.19f,250),
+                nullptr
+            ));
+        } else {
+            panel->runAction(CCSequence::create(
+                CCSpawn::create(
+                    CCEaseBackIn::create(CCScaleTo::create(.16f,m_fields->panelScale*.92f)),
+                    CCFadeTo::create(.14f,0),
+                    nullptr
+                ),
+                CCCallFunc::create(this,callfunc_selector(JideEditorUI::finishPanelClose)),
+                nullptr
+            ));
+        }
+    }
+
+    void finishPanelClose() {
+        if (!m_fields->panel) return;
+        m_fields->panel->setVisible(false);
+        m_fields->panel->setOpacity(250);
+        m_fields->panel->setScale(m_fields->panelScale);
+    }
+
+    void onToggle(CCObject*) {
+        setPanelOpen(!m_fields->panel->isVisible());
     }
 
     void onActivate(CCObject*) {
-        auto key = m_fields->keyInput ? m_fields->keyInput->getString() : "";
+        auto key = m_fields->keyInput ? m_fields->keyInput->getString() : m_fields->enteredKey;
         if (!isValidJideKey(key)) {
             FLAlertLayer::create("Jide","This key is not valid. Use one of the supplied JIDE keys.","OK")->show();
             return;
@@ -702,8 +747,21 @@ class $modify(JideEditorUI, EditorUI) {
         m_fields->controls->setVisible(m_fields->panel->isVisible());
         FLAlertLayer::create("Jide","Access granted. Jide Decoration Studio is unlocked.","OK")->show();
     }
-    void onPrev(CCObject*) {g_style=(g_style+STYLE_COUNT-1)%STYLE_COUNT;refresh();}
-    void onNext(CCObject*) {g_style=(g_style+1)%STYLE_COUNT;refresh();}
+    void animateStyleChange() {
+        refresh();
+        if (m_fields->preview) {
+            m_fields->preview->stopAllActions();
+            m_fields->preview->setScale(.94f);
+            m_fields->preview->runAction(CCEaseBackOut::create(CCScaleTo::create(.2f,1.f)));
+        }
+        if (m_fields->styleName) {
+            m_fields->styleName->stopAllActions();
+            m_fields->styleName->setOpacity(80);
+            m_fields->styleName->runAction(CCFadeTo::create(.18f,255));
+        }
+    }
+    void onPrev(CCObject*) {g_style=(g_style+STYLE_COUNT-1)%STYLE_COUNT;animateStyleChange();}
+    void onNext(CCObject*) {g_style=(g_style+1)%STYLE_COUNT;animateStyleChange();}
 
     void onToggleAmbience(CCObject* sender) {
         g_ambience = !g_ambience;
@@ -811,8 +869,7 @@ class $modify(JideEditorUI, EditorUI) {
         m_fields->previewButton->setVisible(true);
         m_fields->cancelButton->setVisible(false);
         m_fields->confirmButton->setVisible(false);
-        m_fields->panel->setVisible(false);
-        m_fields->controls->setVisible(false);
+        setPanelOpen(false);
     }};
 
 

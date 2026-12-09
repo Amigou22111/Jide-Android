@@ -25,7 +25,7 @@ constexpr JideStyle styles[] = {
     {"NINE CIRCLES", "Hot pink / ultraviolet", {105, 19, 105}, {245, 58, 191}, {255, 111, 223}, 230},
     {"WINDY LANDSCAPE", "Sage / sky / warm stone", {63, 106, 88}, {142, 194, 174}, {205, 236, 210}, 175},
     {"ARTIFICIAL ASCENT", "Pearl / ice / muted gold", {93, 107, 116}, {204, 211, 198}, {255, 225, 160}, 185},
-    {"SUPersonic", "Acid lime / graphite", {75, 107, 28}, {184, 225, 68}, {218, 255, 96}, 205},
+    {"SUPERSONIC", "Acid lime / graphite", {75, 107, 28}, {184, 225, 68}, {218, 255, 96}, 205},
     {"FUTURE FUNK", "Lavender / coral / cream", {116, 83, 151}, {237, 142, 157}, {255, 205, 178}, 190},
     {"BLACK BLIZZARD", "Obsidian / silver / cold blue", {30, 37, 53}, {145, 169, 190}, {193, 225, 255}, 215},
     {"AQUAMARINE", "Ocean teal / sea glass", {18, 102, 105}, {82, 205, 181}, {163, 255, 224}, 205},
@@ -145,9 +145,14 @@ class $modify(JideEditorUI, EditorUI) {
             panel->addChild(m_fields->mood, 3);
         }
 
-        addSwatch(panel, styles[currentStyle].primary, 22.f, 49.f);
-        addSwatch(panel, styles[currentStyle].secondary, 43.f, 49.f);
-        addSwatch(panel, styles[currentStyle].glow, 64.f, 49.f);
+        auto swatches = CCNode::create();
+        if (swatches) {
+            swatches->setID("jide-swatches"_spr);
+            addSwatch(swatches, styles[currentStyle].primary, 22.f, 49.f);
+            addSwatch(swatches, styles[currentStyle].secondary, 43.f, 49.f);
+            addSwatch(swatches, styles[currentStyle].glow, 64.f, 49.f);
+            panel->addChild(swatches, 5);
+        }
         addText(panel, "MAIN", 22.f, 31.f, 0.20f, {119, 142, 160});
         addText(panel, "DETAIL", 43.f, 31.f, 0.20f, {119, 142, 160});
         addText(panel, "GLOW", 64.f, 31.f, 0.20f, {119, 142, 160});
@@ -174,6 +179,8 @@ class $modify(JideEditorUI, EditorUI) {
                 controls->addChild(prev);
                 controls->addChild(next);
                 controls->addChild(apply);
+                controls->setContentSize({panelW, panelH});
+                controls->setAnchorPoint({0.f, 0.f});
                 controls->setPosition(panel->getPosition());
                 addChild(controls, 1101);
                 m_fields->controls = controls;

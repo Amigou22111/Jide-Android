@@ -309,15 +309,16 @@ struct Deco {
     int id;
     float x, y, rot, sx, sy;
     int z;
+    std::string extra;
 };
-void push(std::vector<Deco>& out, int id, float x, float y, float rot=0.f, float sx=1.f, float sy=1.f, int z=0) {
-    out.push_back({id,x,y,rot,sx,sy,z});
+void push(std::vector<Deco>& out, int id, float x, float y, float rot=0.f, float sx=1.f, float sy=1.f, int z=0, std::string extra="") {
+    out.push_back({id,x,y,rot,sx,sy,z,std::move(extra)});
 }
 std::string serialize(std::vector<Deco> const& items) {
     std::string s;
     for (auto const& d : items) {
-        s += fmt::format("1,{},2,{},3,{},6,{},24,{},128,{},129,{};",
-            d.id, num(d.x), num(d.y), num(d.rot), d.z, num(d.sx), num(d.sy));
+        s += fmt::format("1,{},2,{},3,{},6,{},24,{},128,{},129,{}{};",
+            d.id, num(d.x), num(d.y), num(d.rot), d.z, num(d.sx), num(d.sy), d.extra);
     }
     return s;
 }
@@ -368,10 +369,11 @@ std::vector<Deco> buildDecoration(CCArray* selected, JideStyle const& st) {
         int gx = static_cast<int>(std::lround(p.x / 30.f));
         int gy = static_cast<int>(std::lround(p.y / 30.f));
         constexpr float cell = 30.f;
-        if (!hasCell(gx, gy + 1)) { push(out, 468, p.x, p.y + cell*.5f, 0.f, .82f, .52f, 2); ++edgeCount; }
-        if (!hasCell(gx, gy - 1) && edgeCount < 320) { push(out, 468, p.x, p.y - cell*.5f, 180.f, .82f, .52f, 2); ++edgeCount; }
-        if (!hasCell(gx + 1, gy) && edgeCount < 320) { push(out, 468, p.x + cell*.5f, p.y, 90.f, .52f, .82f, 2); ++edgeCount; }
-        if (!hasCell(gx - 1, gy) && edgeCount < 320) { push(out, 468, p.x - cell*.5f, p.y, 270.f, .52f, .82f, 2); ++edgeCount; }
+        // Use the actual matching outline pieces: horizontal caps and vertical pillars.
+        if (!hasCell(gx, gy + 1)) { push(out, 468, p.x, p.y + cell*.5f, 0.f, 1.f, 1.f, 2); ++edgeCount; }
+        if (!hasCell(gx, gy - 1) && edgeCount < 320) { push(out, 468, p.x, p.y - cell*.5f, 180.f, 1.f, 1.f, 2); ++edgeCount; }
+        if (!hasCell(gx + 1, gy) && edgeCount < 320) { push(out, 471, p.x + cell*.5f, p.y, 90.f, 1.f, 1.f, 2); ++edgeCount; }
+        if (!hasCell(gx - 1, gy) && edgeCount < 320) { push(out, 471, p.x - cell*.5f, p.y, 270.f, 1.f, 1.f, 2); ++edgeCount; }
     }
 
     // One coherent, hand-authored composition around the selection bounds.
@@ -452,8 +454,6 @@ std::vector<Deco> buildDecoration(CCArray* selected, JideStyle const& st) {
             break;
     }
     if (g_ambience) {
-        // Sparse atmospheric lights are positioned relative to the selected
-        // geometry, with deterministic spacing so repeated previews are stable.
         int particles = std::clamp(static_cast<int>(width / 34.f), 4, 18);
         for (int i = 0; i < particles; ++i) {
             float t = (i + 1.f) / (particles + 1.f);
@@ -465,6 +465,21 @@ std::vector<Deco> buildDecoration(CCArray* selected, JideStyle const& st) {
         push(out, 50, left - 12.f * scale, cy + height * .28f, 0.f, .28f * scale, .28f * scale, 5);
         push(out, 50, right + 12.f * scale, cy - height * .28f, 0.f, .28f * scale, .28f * scale, 5);
     }
+
+    // Real 2.2 camera triggers, placed at the selected structure's entry,
+    // centre and exit. They remain editable in GD's Edit Object dialog.
+    // Zoom in at entry, ease the camera down through the section, then restore.
+    push(out, 1913, left, cy, 0.f, 1.f, 1.f, 6,
+        ",10,0.35,371,1.12,30,1,85,1");
+    push(out, 1916, cx, cy, 0.f, 1.f, 1.f, 6,
+        ",10,0.45,28,0,29,-12,101,0");
+    push(out, 1913, right, cy, 0.f, 1.f, 1.f, 6,
+        ",10,0.35,371,1.0,30,1,85,1");
+
+    // A soft shockwave reads as a water-ripple/drop impact cue. This is a
+    // native 2.2 shader trigger, not a fake sprite; users can tune it in GD.
+    push(out, 2905, cx, cy, 0.f, 1.f, 1.f, 6,
+        ",175,0.8,176,0.28,180,0.5,179,0.7,181,0.12,182,0.45,177,0,512,0.9,184,0,183,0.2,191,0.8,188,1,190,1,514,1,513,1");
     return out;
 }
 

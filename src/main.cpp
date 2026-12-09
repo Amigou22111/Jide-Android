@@ -8,6 +8,7 @@
 #include <cmath>
 #include <string>
 #include <vector>
+#include <unordered_set>
 
 using namespace geode::prelude;
 
@@ -65,76 +66,91 @@ std::string serialize(std::vector<Deco> const& items) {
 std::vector<Deco> buildDecoration(CCArray* selected, JideStyle const& st) {
     std::vector<Deco> out;
     if (!selected) return out;
-    unsigned index = 0;
+
+    // Build an occupancy map first. Adjacent selected blocks are treated as
+    // one surface, so the generator decorates exposed edges instead of
+    // scattering unrelated objects through the selection.
+    constexpr float CELL = 30.f;
+    auto key = [](int x, int y) -> long long {
+        return (static_cast<long long>(x) << 32) ^ static_cast<unsigned int>(y);
+    };
+    std::unordered_set<long long> occupied;
+    struct Block { float x, y, w, h; int gx, gy; };
+    std::vector<Block> blocks;
+    blocks.reserve(selected->count());
+
     for (auto raw : CCArrayExt<GameObject*>(selected)) {
         if (!raw || raw->m_isTrigger || raw->m_isDecoration || raw->m_isDecoration2 || raw->m_isNoTouch) continue;
-        auto p = raw->getPosition();
         auto rect = raw->getObjectRect();
-        float w = std::max(30.f, rect.size.width);
-        float h = std::max(30.f, rect.size.height);
-        // Use the object's editor-space center, but fall back to its transform
-        // if a custom object reports an empty rectangle.
+        auto p = raw->getPosition();
+        float w = std::max(CELL, rect.size.width);
+        float h = std::max(CELL, rect.size.height);
         float cx = (rect.size.width > 0.f && rect.size.height > 0.f)
             ? rect.origin.x + rect.size.width * .5f : p.x;
         float cy = (rect.size.width > 0.f && rect.size.height > 0.f)
             ? rect.origin.y + rect.size.height * .5f : p.y;
-        float left = cx - w * .5f, right = cx + w * .5f;
-        float bottom = cy - h * .5f, top = cy + h * .5f;
-        float unit = std::clamp(std::min(w,h) / 30.f, .75f, 4.f);
-        float frameScale = std::clamp(w / 30.f, .8f, 5.f);
-        int phase = static_cast<int>(index % 4);
+        int gx = static_cast<int>(std::round(cx / CELL));
+        int gy = static_cast<int>(std::round(cy / CELL));
+        blocks.push_back({cx,cy,w,h,gx,gy});
+        occupied.insert(key(gx,gy));
+    }
+    if (blocks.empty()) return out;
 
-        // A restrained base frame is shared by all styles.
-        push(out, 468, cx, top + 5.f * unit, 0.f, frameScale, .8f, 1);
-        push(out, 468, cx, bottom - 5.f * unit, 0.f, frameScale, .8f, 1);
+    // Stable ordering makes the same selection produce the same composition
+    // on Android and Windows.
+    std::sort(blocks.begin(), blocks.end(), [](Block const& a, Block const& b) {
+        return a.gx != b.gx ? a.gx < b.gx : a.gy < b.gy;
+    });
 
-        switch (st.motif) {
-            case 0: // orbital / celestial
-                push(out, 1887, left-7.f, top+7.f, 0, .8f, .8f, 2);
-                push(out, 1887, right+7.f, bottom-7.f, 0, .65f, .65f, 2);
-                push(out, 1887, cx + (phase%2 ? 17.f : -17.f), top+20.f, 0, .8f, .8f, 2);
-                push(out, 53, cx, bottom-18.f, 45.f, .75f, .75f, 2);
-                break;
-            case 1: // fractured / angular
-                push(out, 123, left-8.f, top+7.f, 35.f + phase*12.f, 1.1f, 1.1f, 2);
-                push(out, 123, right+8.f, bottom-7.f, 215.f + phase*9.f, .85f, .85f, 2);
-                push(out, 1202, cx, top+9.f, 0, std::max(1.f,w/38.f), .7f, 2);
-                push(out, 151, cx + (phase-1.5f)*8.f, bottom-16.f, 45.f, .65f, 1.2f, 2);
-                break;
-            case 2: // organic / flowing
-                push(out, 1888, left-10.f, cy+5.f, 0, .55f, .55f, 2);
-                push(out, 1887, right+10.f, cy-5.f, 0, .45f, .45f, 2);
-                push(out, 1887, cx-14.f, top+15.f, 0, .7f, .7f, 2);
-                push(out, 1887, cx+16.f, bottom-14.f, 0, .55f, .55f, 2);
-                break;
-            case 3: // circuit / grid
-                push(out, 151, left-9.f, top+8.f, 0, .65f, .65f, 2);
-                push(out, 151, right+9.f, bottom-8.f, 0, .65f, .65f, 2);
-                push(out, 53, left-9.f, bottom+9.f, 0, .75f, .75f, 2);
-                push(out, 53, right+9.f, top-9.f, 0, .75f, .75f, 2);
-                push(out, 1202, cx, top+5.f, 0, std::max(1.f,w/32.f), .65f, 2);
-                break;
-            case 4: // crystalline
-                push(out, 123, left-8.f, top+8.f, 0, 1.2f, 1.2f, 2);
-                push(out, 123, right+8.f, top+8.f, 90.f, .8f, 1.1f, 2);
-                push(out, 123, right+8.f, bottom-8.f, 180.f, 1.1f, .8f, 2);
-                push(out, 123, left-8.f, bottom-8.f, 270.f, .8f, 1.1f, 2);
-                push(out, 1887, cx, top+15.f, 0, .5f, .5f, 2);
-                break;
-            default: // minimal / architectural
-                push(out, 1202, cx, top+7.f, 0, std::max(1.f,w/30.f), .55f, 2);
-                push(out, 1202, cx, bottom-7.f, 0, std::max(1.f,w/30.f), .55f, 2);
-                push(out, 151, left-8.f, cy, 0, .45f, 1.4f, 2);
-                push(out, 151, right+8.f, cy, 0, .45f, 1.4f, 2);
-                break;
+    for (size_t i = 0; i < blocks.size() && out.size() < 1400; ++i) {
+        auto const& b = blocks[i];
+        float halfW = b.w * .5f;
+        float halfH = b.h * .5f;
+        float left = b.x-halfW, right=b.x+halfW, bottom=b.y-halfH, top=b.y+halfH;
+        bool north = !occupied.contains(key(b.gx,b.gy+1));
+        bool south = !occupied.contains(key(b.gx,b.gy-1));
+        bool east  = !occupied.contains(key(b.gx+1,b.gy));
+        bool west  = !occupied.contains(key(b.gx-1,b.gy));
+        float unit = std::clamp(std::min(b.w,b.h)/30.f,.75f,3.f);
+        float longScale = std::clamp(b.w/30.f,.8f,4.f);
+
+        // A clean outline follows the actual exposed faces of the selected
+        // structure. No interior duplicates are generated.
+        if (north) {
+            push(out,468,b.x,top,0.f,longScale,1.f,1);
+            push(out,st.motif==4 ? 123 : 124,b.x,top+13.f*unit,
+                 0.f,.72f*unit,.72f*unit,2);
+            if ((i%3)==0) push(out,1887,left+8.f*unit,top+7.f*unit,0.f,.55f,.55f,3);
+        }
+        if (south) {
+            push(out,468,b.x,bottom,180.f,longScale,1.f,1);
+            if ((i%4)==1) push(out,41,b.x,bottom-19.f*unit,180.f,.55f*unit,.55f*unit,-1);
+        }
+        if (east) {
+            push(out,468,b.x+halfW,b.y,90.f,1.f,std::clamp(b.h/30.f,.8f,4.f),1);
+            if ((i%2)==0) push(out,125,right+11.f*unit,b.y,90.f,.72f,.72f,2);
+        }
+        if (west) {
+            push(out,468,b.x-halfW,b.y,270.f,1.f,std::clamp(b.h/30.f,.8f,4.f),1);
+            if ((i%2)==1) push(out,126,left-11.f*unit,b.y,270.f,.72f,.72f,2);
         }
 
-        // Multi-layer glow pieces scale with the selected object's footprint.
-        if (st.motif == 0 || st.motif == 2 || st.motif == 4) {
-            push(out, 1011, cx, top+3.f, 0, std::max(1.f,w/45.f), .7f, -1);
+        // Distinct style language: repeated corner anchors, mechanical
+        // hardware, crystalline shards, or orbital accents.
+        if (st.motif==0) {
+            if (north && east) push(out,1888,right+4.f,top+4.f,0.f,.62f,.62f,3);
+            if (south && west) push(out,1887,left-4.f,bottom-4.f,0.f,.5f,.5f,3);
+        } else if (st.motif==1 || st.motif==4) {
+            if (north && west) push(out,123,left-5.f,top+5.f,315.f,.62f,.62f,3);
+            if (south && east) push(out,123,right+5.f,bottom-5.f,135.f,.62f,.62f,3);
+        } else if (st.motif==2) {
+            if (north) push(out,1887,b.x+((i%2)?9.f:-9.f),top+20.f*unit,0.f,.45f,.45f,3);
+        } else if (st.motif==3 || st.motif==5) {
+            if (north && west) push(out,151,left-5.f,top+5.f,0.f,.45f,.9f,2);
+            if (south && east) push(out,151,right+5.f,bottom-5.f,90.f,.45f,.9f,2);
         }
-        ++index;
-        if (out.size() >= 900) break;
+
+        if (out.size() >= 1400) break;
     }
     return out;
 }

@@ -1,5 +1,6 @@
 #include <Geode/Geode.hpp>
 #include <Geode/modify/EditorUI.hpp>
+#include <Geode/modify/MenuLayer.hpp>
 #include <Geode/binding/LevelEditorLayer.hpp>
 #include <Geode/binding/GameObject.hpp>
 #include <Geode/binding/UndoObject.hpp>
@@ -324,5 +325,103 @@ class $modify(JideEditorUI, EditorUI) {
         Notification::create(fmt::format("{}: placed {} decor pieces",st.name,created->count()),NotificationIcon::Success)->show();
         m_fields->panel->setVisible(false);
         m_fields->controls->setVisible(false);
+    }
+};
+
+
+class $modify(JideMenuLayer, MenuLayer) {
+    struct Fields : TextInputDelegate {
+        JideMenuLayer* self = nullptr;
+        CCLayerColor* panel = nullptr;
+        CCTextInputNode* keyInput = nullptr;
+        std::string key;
+        void textChanged(CCTextInputNode* node) override {
+            key = node ? node->getString() : "";
+        }
+    };
+
+    bool init() {
+        if (!MenuLayer::init()) return false;
+        m_fields->self = this;
+        auto win = CCDirector::sharedDirector()->getWinSize();
+
+        auto menu = CCMenu::create();
+        auto plate = CCLayerColor::create({8, 18, 29, 245}, 94.f, 34.f);
+        auto edge = CCLayerColor::create({65, 224, 203, 255}, 2.f, 34.f);
+        edge->setPosition({0, 0});
+        plate->addChild(edge);
+        auto diamond = CCDrawNode::create();
+        CCPoint pts[] = {{0,9},{9,18},{18,9},{9,0}};
+        diamond->drawPolygon(pts,4,{.22f,.9f,.81f,1.f},1.f,{.55f,1.f,.94f,1.f});
+        diamond->setPosition({10,8});
+        plate->addChild(diamond);
+        auto title = CCLabelBMFont::create("JIDE", "bigFont.fnt");
+        title->setScale(.43f);
+        title->setAnchorPoint({0, .5f});
+        title->setPosition({36,17});
+        title->setColor({224,255,249});
+        plate->addChild(title);
+        auto btn = CCMenuItemSpriteExtra::create(plate, this, menu_selector(JideMenuLayer::onJide));
+        menu->addChild(btn);
+        menu->setPosition({win.width - 66.f, win.height - 46.f});
+        this->addChild(menu, 1000);
+
+        auto panel = CCLayerColor::create({7, 13, 23, 248}, 300.f, 174.f);
+        panel->setPosition({(win.width-300.f)*.5f, (win.height-174.f)*.5f});
+        panel->setVisible(false);
+        panel->setID("jide-key-panel"_spr);
+        this->addChild(panel, 1100);
+        m_fields->panel = panel;
+
+        auto top = CCLayerColor::create({54, 213, 194, 255}, 300.f, 3.f);
+        top->setPosition({0,171}); panel->addChild(top);
+        auto h = CCLabelBMFont::create("JIDE  /  ACTIVATION", "bigFont.fnt");
+        h->setAnchorPoint({0,.5f}); h->setPosition({18,145}); h->setScale(.48f);
+        h->setColor({225,250,247}); panel->addChild(h);
+        auto sub = CCLabelBMFont::create("Enter your Jide key", "bigFont.fnt");
+        sub->setAnchorPoint({0,.5f}); sub->setPosition({18,116}); sub->setScale(.32f);
+        sub->setColor({150,178,191}); panel->addChild(sub);
+
+        auto input = CCTextInputNode::create(258, 28, "JIDE-XXXX-XXXX", "bigFont.fnt");
+        input->setPosition({150,82});
+        input->setDelegate(m_fields.self());
+        input->setString(Mod::get()->getSavedValue<std::string>("activation-key", ""));
+        panel->addChild(input);
+        m_fields->keyInput = input;
+
+        auto saveMenu = CCMenu::create();
+        auto save = CCMenuItemSpriteExtra::create(
+            ButtonSprite::create("SAVE KEY", 112, 0, .7f, true, "goldFont.fnt", "GJ_button_01.png", 24.f),
+            this, menu_selector(JideMenuLayer::onSaveKey));
+        auto close = CCMenuItemSpriteExtra::create(
+            ButtonSprite::create("CLOSE", 84, 0, .7f, true, "goldFont.fnt", "GJ_button_04.png", 24.f),
+            this, menu_selector(JideMenuLayer::onCloseKey));
+        save->setPosition({102,31}); close->setPosition({220,31});
+        saveMenu->addChild(save); saveMenu->addChild(close);
+        saveMenu->setPosition({0,0}); panel->addChild(saveMenu);
+        panel->setScale(.92f);
+        return true;
+    }
+
+    void onJide(CCObject*) {
+        auto p = m_fields->panel;
+        p->stopAllActions();
+        p->setVisible(true);
+        p->setOpacity(0);
+        p->setScale(.92f);
+        p->runAction(CCSpawn::create(CCFadeTo::create(.18f,255), CCScaleTo::create(.18f,1.f), nullptr));
+    }
+
+    void onSaveKey(CCObject*) {
+        if (m_fields->keyInput) m_fields->key = m_fields->keyInput->getString();
+        Mod::get()->setSavedValue("activation-key", m_fields->key);
+        FLAlertLayer::create("Jide","Key saved on this device. Online key verification is not configured yet.","OK")->show();
+    }
+
+    void onCloseKey(CCObject*) {
+        auto p = m_fields->panel;
+        p->stopAllActions();
+        p->runAction(CCSequence::create(CCFadeTo::create(.14f,0), CCCallFunc::create(p, callfunc_selector(CCNode::setVisible)), nullptr));
+        p->setVisible(false);
     }
 };

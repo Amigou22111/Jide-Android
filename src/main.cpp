@@ -78,47 +78,47 @@ std::vector<Deco> buildDecoration(CCArray* selected, JideStyle const& st) {
         int phase = static_cast<int>(index % 4);
 
         // A restrained base frame is shared by all styles.
-        push(out, 1753, cx, top + 5.f, 0.f, std::max(1.f,w/30.f), .8f, 1);
-        push(out, 1753, cx, bottom - 5.f, 0.f, std::max(1.f,w/30.f), .8f, 1);
+        push(out, 468, cx, top + 5.f, 0.f, std::max(1.f,w/30.f), .8f, 1);
+        push(out, 468, cx, bottom - 5.f, 0.f, std::max(1.f,w/30.f), .8f, 1);
 
         switch (st.motif) {
             case 0: // orbital / celestial
                 push(out, 1887, left-7.f, top+7.f, 0, .8f, .8f, 2);
                 push(out, 1887, right+7.f, bottom-7.f, 0, .65f, .65f, 2);
-                push(out, 1764, cx + (phase%2 ? 17.f : -17.f), top+20.f, 0, .8f, .8f, 2);
-                push(out, 1765, cx, bottom-18.f, 45.f, .75f, .75f, 2);
+                push(out, 1887, cx + (phase%2 ? 17.f : -17.f), top+20.f, 0, .8f, .8f, 2);
+                push(out, 53, cx, bottom-18.f, 45.f, .75f, .75f, 2);
                 break;
             case 1: // fractured / angular
-                push(out, 1766, left-8.f, top+7.f, 35.f + phase*12.f, 1.1f, 1.1f, 2);
-                push(out, 1766, right+8.f, bottom-7.f, 215.f + phase*9.f, .85f, .85f, 2);
-                push(out, 1754, cx, top+9.f, 0, std::max(1.f,w/38.f), .7f, 2);
-                push(out, 1767, cx + (phase-1.5f)*8.f, bottom-16.f, 45.f, .65f, 1.2f, 2);
+                push(out, 123, left-8.f, top+7.f, 35.f + phase*12.f, 1.1f, 1.1f, 2);
+                push(out, 123, right+8.f, bottom-7.f, 215.f + phase*9.f, .85f, .85f, 2);
+                push(out, 1202, cx, top+9.f, 0, std::max(1.f,w/38.f), .7f, 2);
+                push(out, 151, cx + (phase-1.5f)*8.f, bottom-16.f, 45.f, .65f, 1.2f, 2);
                 break;
             case 2: // organic / flowing
                 push(out, 1888, left-10.f, cy+5.f, 0, .55f, .55f, 2);
                 push(out, 1887, right+10.f, cy-5.f, 0, .45f, .45f, 2);
-                push(out, 1764, cx-14.f, top+15.f, 0, .7f, .7f, 2);
-                push(out, 1764, cx+16.f, bottom-14.f, 0, .55f, .55f, 2);
+                push(out, 1887, cx-14.f, top+15.f, 0, .7f, .7f, 2);
+                push(out, 1887, cx+16.f, bottom-14.f, 0, .55f, .55f, 2);
                 break;
             case 3: // circuit / grid
-                push(out, 1767, left-9.f, top+8.f, 0, .65f, .65f, 2);
-                push(out, 1767, right+9.f, bottom-8.f, 0, .65f, .65f, 2);
-                push(out, 1765, left-9.f, bottom+9.f, 0, .75f, .75f, 2);
-                push(out, 1765, right+9.f, top-9.f, 0, .75f, .75f, 2);
-                push(out, 1754, cx, top+5.f, 0, std::max(1.f,w/32.f), .65f, 2);
+                push(out, 151, left-9.f, top+8.f, 0, .65f, .65f, 2);
+                push(out, 151, right+9.f, bottom-8.f, 0, .65f, .65f, 2);
+                push(out, 53, left-9.f, bottom+9.f, 0, .75f, .75f, 2);
+                push(out, 53, right+9.f, top-9.f, 0, .75f, .75f, 2);
+                push(out, 1202, cx, top+5.f, 0, std::max(1.f,w/32.f), .65f, 2);
                 break;
             case 4: // crystalline
-                push(out, 1766, left-8.f, top+8.f, 0, 1.2f, 1.2f, 2);
-                push(out, 1766, right+8.f, top+8.f, 90.f, .8f, 1.1f, 2);
-                push(out, 1766, right+8.f, bottom-8.f, 180.f, 1.1f, .8f, 2);
-                push(out, 1766, left-8.f, bottom-8.f, 270.f, .8f, 1.1f, 2);
+                push(out, 123, left-8.f, top+8.f, 0, 1.2f, 1.2f, 2);
+                push(out, 123, right+8.f, top+8.f, 90.f, .8f, 1.1f, 2);
+                push(out, 123, right+8.f, bottom-8.f, 180.f, 1.1f, .8f, 2);
+                push(out, 123, left-8.f, bottom-8.f, 270.f, .8f, 1.1f, 2);
                 push(out, 1887, cx, top+15.f, 0, .5f, .5f, 2);
                 break;
             default: // minimal / architectural
-                push(out, 1754, cx, top+7.f, 0, std::max(1.f,w/30.f), .55f, 2);
-                push(out, 1754, cx, bottom-7.f, 0, std::max(1.f,w/30.f), .55f, 2);
-                push(out, 1767, left-8.f, cy, 0, .45f, 1.4f, 2);
-                push(out, 1767, right+8.f, cy, 0, .45f, 1.4f, 2);
+                push(out, 1202, cx, top+7.f, 0, std::max(1.f,w/30.f), .55f, 2);
+                push(out, 1202, cx, bottom-7.f, 0, std::max(1.f,w/30.f), .55f, 2);
+                push(out, 151, left-8.f, cy, 0, .45f, 1.4f, 2);
+                push(out, 151, right+8.f, cy, 0, .45f, 1.4f, 2);
                 break;
         }
 
@@ -219,8 +219,9 @@ class $modify(JideEditorUI, EditorUI) {
         // Keep controls in the panel's local coordinate space.
         // A separate menu positioned at panel->getPosition() offsets every
         // button twice on Android and leaves the visible controls unclickable.
-        menu->setPosition({0.f,0.f});
         menu->setContentSize({W,H});
+        menu->setAnchorPoint({0.f,0.f});
+        menu->setPosition({0.f,0.f});
         panel->addChild(menu,20);
         m_fields->controls=menu;
         panel->setVisible(false); menu->setVisible(false);
@@ -266,9 +267,23 @@ class $modify(JideEditorUI, EditorUI) {
             FLAlertLayer::create("Jide","No supported gameplay objects were found in the selection.","OK")->show();
             return;
         }
+        // Capture the object count before insertion. Some GD builds return an
+        // empty array even when createObjectsFromString appended objects.
+        auto beforeArray = editor->getAllObjects();
+        unsigned beforeCount = beforeArray ? beforeArray->count() : 0;
         auto created=editor->createObjectsFromString(serialize(items),true,true);
         if(!created || created->count()==0) {
-            FLAlertLayer::create("Jide","The decoration objects could not be created. No changes were applied.","OK")->show();
+            auto afterArray = editor->getAllObjects();
+            if(afterArray && afterArray->count() > beforeCount) {
+                created = CCArray::create();
+                for(unsigned i=beforeCount; i<afterArray->count(); ++i) {
+                    if(auto obj=static_cast<GameObject*>(afterArray->objectAtIndex(i)))
+                        created->addObject(obj);
+                }
+            }
+        }
+        if(!created || created->count()==0) {
+            FLAlertLayer::create("Jide","GD did not create any decoration objects. Check that the selected objects are editable blocks.","OK")->show();
             return;
         }
         auto const& st=STYLES[g_style];

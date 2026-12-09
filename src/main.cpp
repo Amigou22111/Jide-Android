@@ -30,11 +30,13 @@ constexpr JideStyle STYLES[] = {
     {"CIRCUIT", "TECH / MECHANICAL", "Layered rails, nodes and precise geometry", {20, 66, 75}, {44, 153, 166}, {121, 239, 222}, 3},
     {"FRACTURE", "ANGULAR / CONTRAST", "Sharp shards, offset edges and hard highlights", {83, 29, 62}, {186, 55, 107}, {255, 142, 183}, 1},
     {"AURORA", "SOFT / LUMINOUS", "Flowing accents and scattered light points", {25, 76, 69}, {70, 165, 133}, {165, 255, 214}, 2},
-    {"GLACIER", "CRYSTALLINE", "Cold facets, clean outlines and icy highlights", {31, 76, 112}, {89, 160, 205}, {190, 239, 255}, 4},
+    {"ANTARCTIC", "CRYSTALLINE", "Cold facets, ice-cut framing and polar highlights", {31, 76, 112}, {89, 160, 205}, {190, 239, 255}, 4},
     {"AQUAMARINE", "OCEANIC", "Layered sea-glass details and flowing light", {18, 83, 91}, {42, 163, 159}, {143, 244, 224}, 2},
     {"EMBER", "WARM / TEXTURED", "Dense accents, sparks and warm edge lighting", {91, 43, 29}, {187, 87, 47}, {255, 185, 105}, 1},
     {"MONOLITH", "ARCHITECTURAL", "Heavy framing, repeated panels and hard corners", {48, 53, 61}, {118, 128, 139}, {216, 225, 232}, 3},
-    {"HALO", "CELESTIAL", "Circular motifs, halos and balanced spacing", {72, 49, 104}, {151, 110, 198}, {229, 203, 255}, 0}
+    {"HALO", "CELESTIAL", "Circular motifs, halos and balanced spacing", {72, 49, 104}, {151, 110, 198}, {229, 203, 255}, 0},
+    {"ANNIHILATED", "HIGH CONTRAST", "Fractured shards, hard cuts and aggressive framing", {64, 23, 45}, {168, 43, 91}, {255, 116, 165}, 6},
+    {"NINE CIRCLES", "PULSE / NEON", "Repeated rings, pulse nodes and rhythmic lines", {37, 25, 88}, {106, 62, 191}, {218, 164, 255}, 7}
 };
 constexpr size_t STYLE_COUNT = sizeof(STYLES) / sizeof(STYLES[0]);
 size_t g_style = 0;
@@ -459,6 +461,27 @@ std::vector<Deco> buildDecoration(CCArray* selected, JideStyle const& st) {
             push(out, 178, right+10.f*scale, cy, 270.f, .62f*scale, .62f*scale, 3);
             push(out, 179, cx, bottom-13.f*scale, 0.f, .70f*scale, .70f*scale, 3);
             break;
+        case 6: // ANNIHILATED — broken shard clusters and hard-cut accents
+            for (int i = 0; i < 5; ++i) {
+                float t = (i + 1.f) / 6.f;
+                float x = left + width * t;
+                float y = (i % 2 == 0) ? top + 18.f * scale : bottom - 18.f * scale;
+                push(out, (i % 2 == 0) ? 18 : 19, x, y, (i % 2 == 0) ? 18.f : 162.f, .58f * scale, .72f * scale, 4);
+                push(out, 20, x + (i % 2 == 0 ? 9.f : -9.f) * scale, y + (i % 2 == 0 ? 10.f : -10.f) * scale, 0.f, .32f * scale, .32f * scale, 5);
+            }
+            push(out, 85, left, cy, 0.f, .5f * scale, .5f * scale, 4);
+            push(out, 85, right, cy, 180.f, .5f * scale, .5f * scale, 4);
+            break;
+        case 7: // NINE CIRCLES — a measured row of repeated ring motifs
+            for (int i = 0; i < 9; ++i) {
+                float x = left + width * (i + .5f) / 9.f;
+                float y = (i % 2 == 0) ? top + 15.f * scale : bottom - 15.f * scale;
+                float sz = (i % 3 == 0) ? .58f : .40f;
+                push(out, (i % 2 == 0) ? 50 : 51, x, y, 0.f, sz * scale, sz * scale, 4);
+                push(out, 1887, x, cy, 0.f, .24f * scale, .24f * scale, 5);
+            }
+            push(out, 236, cx, cy, 0.f, .7f * scale, .7f * scale, 3);
+            break;
         default: // VOIDLINE — restrained outline and pin-light details
             push(out, 467, cx, cy, 0.f, std::max(.8f,width/30.f), std::max(.8f,height/30.f), 0);
             push(out, 50, cx, top+10.f*scale, 0.f, .35f*scale, .35f*scale, 4);
@@ -828,6 +851,12 @@ class $modify(JideEditorUI, EditorUI) {
             d->drawPolygon(p,4,hi,.8f,b);
             d->drawSegment({76,20},{88,42},1.8f,hi); d->drawSegment({220,20},{208,42},1.8f,hi);
             d->drawDot({148,31},3.f,a);
+        } else if(s.motif==6) {
+            for(int i=0;i<5;i++){float x=66+i*40.f; float y=(i%2)?42.f:20.f; d->drawSegment({x-10,y-9},{x+10,31},2.f,hi); d->drawSegment({x+10,31},{x+18,y+8},1.6f,b);}
+            d->drawSegment({52,16},{244,46},.8f,b); d->drawSegment({52,46},{244,16},.8f,b);
+        } else if(s.motif==7) {
+            for(int i=0;i<9;i++){float x=48+i*25.f; d->drawDot({x,31},(i%3==0)?7.f:5.f,b); d->drawDot({x,31},2.4f,hi);}
+            d->drawSegment({38,31},{258,31},.9f,hi);
         } else {
             d->drawSegment({56,20},{240,20},1.f,hi);
             d->drawSegment({56,42},{240,42},1.f,hi);

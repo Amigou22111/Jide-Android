@@ -1,10 +1,13 @@
 {
   "geode": "6.1.0",
-  "gd": { "android": "2.2091" },
+  "gd": {
+    "android": "2.2091",
+    "win": "2.2081"
+  },
   "id": "jide.decoration",
   "name": "Jide",
-  "version": "0.5.0",
+  "version": "0.5.1",
   "developer": "Amigou22111",
-  "description": "Jide Decoration Studio: offline procedural decoration templates for the Geometry Dash editor.",
+  "description": "Jide Decoration Studio: offline procedural decoration templates for Geometry Dash on Android and Windows.",
   "tags": ["editor", "offline", "utility", "customization"]
 }

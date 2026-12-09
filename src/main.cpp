@@ -534,6 +534,10 @@ class $modify(JideEditorUI, EditorUI) {
         CCMenuItemSpriteExtra* cancelButton = nullptr;
         CCMenuItemSpriteExtra* confirmButton = nullptr;
         CCMenu* toggleMenu = nullptr;
+        bool draggingToggle = false;
+        bool movedToggle = false;
+        CCPoint toggleTouchOffset = {0,0};
+        CCPoint toggleTouchStart = {0,0};
         CCLabelBMFont* styleName = nullptr;
         CCLabelBMFont* family = nullptr;
         CCLabelBMFont* description = nullptr;
@@ -563,9 +567,49 @@ class $modify(JideEditorUI, EditorUI) {
         toggle->addChild(item);
         toggle->setContentSize({44.f,44.f});
         toggle->setAnchorPoint({0.f,0.f});
-        toggle->setPosition({win.width-58.f, win.height*.52f-22.f});
+        float defaultToggleX = win.width - 58.f;
+        float defaultToggleY = win.height * .52f - 22.f;
+        float savedToggleX = Mod::get()->getSavedValue<float>("toggle-x", defaultToggleX);
+        float savedToggleY = Mod::get()->getSavedValue<float>("toggle-y", defaultToggleY);
+        savedToggleX = std::clamp(savedToggleX, 0.f, win.width - 44.f);
+        savedToggleY = std::clamp(savedToggleY, 0.f, win.height - 44.f);
+        toggle->setPosition({savedToggleX, savedToggleY});
         addChild(toggle,1200);
         m_fields->toggleMenu = toggle;
+
+        // A short tap opens the studio; dragging repositions the floating J
+        // button and stores its location for the next editor session.
+        auto dragListener = EventListenerTouchOneByOne::create();
+        dragListener->setSwallowTouches(true);
+        dragListener->onTouchBegan = [this](CCTouch* touch, CCEvent*) {
+            if (!m_fields->toggleMenu || !m_fields->toggleMenu->isVisible()) return false;
+            auto local = m_fields->toggleMenu->convertToNodeSpace(touch->getLocation());
+            if (!CCRect(0,0,44,44).containsPoint(local)) return false;
+            auto inParent = this->convertToNodeSpace(touch->getLocation());
+            m_fields->draggingToggle = true;
+            m_fields->movedToggle = false;
+            m_fields->toggleTouchStart = inParent;
+            m_fields->toggleTouchOffset = ccpSub(m_fields->toggleMenu->getPosition(), inParent);
+            return true;
+        };
+        dragListener->onTouchMoved = [this, win](CCTouch* touch, CCEvent*) {
+            if (!m_fields->draggingToggle || !m_fields->toggleMenu) return;
+            auto inParent = this->convertToNodeSpace(touch->getLocation());
+            if (ccpDistance(inParent, m_fields->toggleTouchStart) > 7.f) m_fields->movedToggle = true;
+            auto pos = ccpAdd(inParent, m_fields->toggleTouchOffset);
+            pos.x = std::clamp(pos.x, 0.f, win.width - 44.f);
+            pos.y = std::clamp(pos.y, 0.f, win.height - 44.f);
+            m_fields->toggleMenu->setPosition(pos);
+        };
+        dragListener->onTouchEnded = [this](CCTouch*, CCEvent*) {
+            if (!m_fields->draggingToggle) return;
+            m_fields->draggingToggle = false;
+            auto pos = m_fields->toggleMenu->getPosition();
+            Mod::get()->setSavedValue("toggle-x", pos.x);
+            Mod::get()->setSavedValue("toggle-y", pos.y);
+            if (!m_fields->movedToggle) onToggle(nullptr);
+        };
+        _eventDispatcher->addEventListenerWithSceneGraphPriority(dragListener, toggle);
 
         constexpr float W=360.f, H=320.f;
         auto panel=CCLayerColor::create({8,13,23,250},W,H);

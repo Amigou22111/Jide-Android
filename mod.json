@@ -6,8 +6,13 @@
   },
   "id": "jide.decoration",
   "name": "Jide",
-  "version": "0.5.2",
+  "version": "0.6.0",
   "developer": "Amigou22111",
-  "description": "Jide Decoration Studio: offline procedural decoration templates for Geometry Dash on Android and Windows.",
-  "tags": ["editor", "offline", "utility", "customization"]
+  "description": "Jide Decoration Studio: offline geometric decoration compositions, style previews, activation and guided onboarding for Geometry Dash.",
+  "tags": [
+    "editor",
+    "offline",
+    "utility",
+    "customization"
+  ]
 }

@@ -406,121 +406,112 @@ class $modify(JideEditorUI, EditorUI) {
         m_fields->dragListener = dragListener;
         CCTouchDispatcher::get()->addTargetedDelegate(dragListener, -500, true);
 
-        constexpr float W=360.f, H=320.f;
-        auto panel=CCLayerColor::create({8,13,23,250},W,H);
+        // Responsive studio canvas: centered, with distinct navigation,
+        // style selection, live preview, settings and action areas.
+        constexpr float W=420.f, H=390.f;
+        auto panel=CCLayerColor::create({7,12,22,252},W,H);
         panel->setContentSize({W,H});
-        float uiScale = std::min({1.f, (win.width-24.f)/W, (win.height-24.f)/H});
+        float uiScale = std::min({1.f, (win.width-18.f)/W, (win.height-18.f)/H});
         panel->setScale(uiScale);
         panel->setCascadeOpacityEnabled(true);
         m_fields->panelScale = uiScale;
-        panel->setPosition({std::max(12.f,win.width-W*uiScale-68.f),(win.height-H*uiScale)*.5f});
+        panel->setPosition({(win.width-W*uiScale)*.5f,(win.height-H*uiScale)*.5f});
         panel->setID("jide-studio-panel"_spr);
         addChild(panel,1190);
         m_fields->panel=panel;
 
-        auto top=CCLayerColor::create({50,203,185,255},W,3.f);
-        top->setPosition({0,H-3}); panel->addChild(top);
-        auto side=CCLayerColor::create({23,61,72,255},3.f,H);
-        panel->addChild(side);
-        auto header=CCLayerColor::create({13,23,34,255},W-3.f,54.f);
-        header->setPosition({3,H-57.f}); panel->addChild(header);
-        addText(panel,"JIDE",18,292,.58f,{232,250,248});
-        addText(panel,"DECORATION STUDIO",88,292,.30f,{111,221,207});
-        addText(panel,"OFFLINE GENERATOR  /  10 BUILT-IN STYLES",18,270,.22f,{111,137,157});
+        auto top=CCLayerColor::create({64,224,202,255},W,3.f);
+        top->setPosition({0,H-3.f}); panel->addChild(top);
+        auto header=CCLayerColor::create({12,22,34,255},W,H-3.f);
+        header->setPosition({0,3.f}); panel->addChild(header);
+        auto headerLine=CCLayerColor::create({25,61,72,255},W,1.f);
+        headerLine->setPosition({0,H-58.f}); panel->addChild(headerLine);
+        addText(panel,"JIDE",20,H-29.f,.62f,{238,250,249});
+        addText(panel,"DECORATION STUDIO",91,H-27.f,.30f,{105,224,205});
+        addText(panel,"EDITOR TOOLKIT     /     12 VISUAL PRESETS",20,H-48.f,.22f,{135,157,174});
 
-        auto section=CCLayerColor::create({13,22,33,255},W-32.f,82.f);
-        section->setPosition({16,200}); panel->addChild(section);
-        auto accent=CCLayerColor::create({35,179,164,255},3.f,54.f);
-        accent->setPosition({16,214}); panel->addChild(accent);
-        m_fields->styleName=label(STYLES[g_style].name,.76f,{245,249,255});
-        if(m_fields->styleName){m_fields->styleName->setAnchorPoint({0,0.5f});m_fields->styleName->setPosition({29,256});panel->addChild(m_fields->styleName);}
-        m_fields->family=label(STYLES[g_style].family,.27f,{101,220,204});
-        if(m_fields->family){m_fields->family->setAnchorPoint({0,0.5f});m_fields->family->setPosition({29,232});panel->addChild(m_fields->family);}
-        m_fields->description=label(STYLES[g_style].description,.235f,{172,188,203});
-        if(m_fields->description){m_fields->description->setAnchorPoint({0,0.5f});m_fields->description->setPosition({29,211});panel->addChild(m_fields->description);}
-        addText(panel,"LIVE STYLE PREVIEW",18,186,.23f,{111,221,207});
+        // Style browser card
+        auto styleCard=CCLayerColor::create({13,24,37,255},W-32.f,91.f);
+        styleCard->setPosition({16,225}); panel->addChild(styleCard);
+        auto styleAccent=CCLayerColor::create({55,213,193,255},3.f,65.f);
+        styleAccent->setPosition({16,238}); panel->addChild(styleAccent);
+        m_fields->styleName=label(STYLES[g_style].name,.72f,{245,250,255});
+        if(m_fields->styleName){m_fields->styleName->setAnchorPoint({0,.5f});m_fields->styleName->setPosition({31,291});panel->addChild(m_fields->styleName);}
+        m_fields->family=label(STYLES[g_style].family,.25f,{105,224,205});
+        if(m_fields->family){m_fields->family->setAnchorPoint({0,.5f});m_fields->family->setPosition({31,269});panel->addChild(m_fields->family);}
+        m_fields->description=label(STYLES[g_style].description,.235f,{183,198,211});
+        if(m_fields->description){m_fields->description->setAnchorPoint({0,.5f});m_fields->description->setPosition({31,247});panel->addChild(m_fields->description);}
 
+        auto previewTitle=label("STYLE PREVIEW",.22f,{105,224,205});
+        if(previewTitle){previewTitle->setAnchorPoint({0,.5f});previewTitle->setPosition({20,207});panel->addChild(previewTitle);}
         auto preview=CCDrawNode::create();
-        preview->drawRect(CCRect(0,0,296,62), {.035f,.065f,.095f,.95f}, 1.f, {.12f,.25f,.31f,.8f});
-        preview->drawSegment({16,31},{280,31},1.4f,{.20f,.30f,.38f,1});
-        preview->drawSegment({30,17},{30,45},1.2f,{.22f,.45f,.48f,1});
-        preview->drawSegment({266,17},{266,45},1.2f,{.22f,.45f,.48f,1});
-        preview->drawDot({30,31},5,{.2f,.75f,.72f,1});
-        preview->drawDot({266,31},5,{.2f,.75f,.72f,1});
-        preview->setPosition({32,116});
+        preview->setContentSize({380.f,66.f});
+        preview->setPosition({20,132});
         panel->addChild(preview);
-        addText(panel,"GENERATION OPTIONS",18,96,.21f,{132,157,174});
         m_fields->preview=preview;
         refresh();
 
         auto menu=CCMenu::create();
-        auto prev=CCMenuItemSpriteExtra::create(label("<",.65f,{205,224,234}),this,menu_selector(JideEditorUI::onPrev));
-        auto next=CCMenuItemSpriteExtra::create(label(">",.65f,{205,224,234}),this,menu_selector(JideEditorUI::onNext));
+        auto prev=CCMenuItemSpriteExtra::create(label("<",.72f,{210,235,239}),this,menu_selector(JideEditorUI::onPrev));
+        auto next=CCMenuItemSpriteExtra::create(label(">",.72f,{210,235,239}),this,menu_selector(JideEditorUI::onNext));
+        prev->setPosition({W-58.f,291.f});
+        next->setPosition({W-28.f,291.f});
         auto previewButton=CCMenuItemSpriteExtra::create(
-            ButtonSprite::create("PREVIEW DECOR",132,0,.58f,true,"goldFont.fnt","GJ_button_01.png",26.f),
-            this,menu_selector(JideEditorUI::onPreview)
-        );
+            ButtonSprite::create("GENERATE PREVIEW",154,0,.58f,true,"goldFont.fnt","GJ_button_01.png",26.f),
+            this,menu_selector(JideEditorUI::onPreview));
         auto cancelButton=CCMenuItemSpriteExtra::create(
-            ButtonSprite::create("CANCEL",92,0,.58f,true,"goldFont.fnt","GJ_button_06.png",26.f),
-            this,menu_selector(JideEditorUI::onCancelPreview)
-        );
+            ButtonSprite::create("DISCARD",112,0,.56f,true,"goldFont.fnt","GJ_button_06.png",26.f),
+            this,menu_selector(JideEditorUI::onCancelPreview));
         auto confirmButton=CCMenuItemSpriteExtra::create(
-            ButtonSprite::create("APPLY",92,0,.58f,true,"goldFont.fnt","GJ_button_01.png",26.f),
-            this,menu_selector(JideEditorUI::onConfirmPreview)
-        );
-        prev->setPosition({34,24}); next->setPosition({W-34,24});
-        previewButton->setPosition({W*.5f,24});
-        cancelButton->setPosition({W*.5f-54,24});
-        confirmButton->setPosition({W*.5f+54,24});
+            ButtonSprite::create("APPLY",112,0,.56f,true,"goldFont.fnt","GJ_button_01.png",26.f),
+            this,menu_selector(JideEditorUI::onConfirmPreview));
+        previewButton->setPosition({W*.5f,25.f});
+        cancelButton->setPosition({W*.5f-72.f,25.f});
+        confirmButton->setPosition({W*.5f+72.f,25.f});
         menu->addChild(prev); menu->addChild(next);
         menu->addChild(previewButton); menu->addChild(cancelButton); menu->addChild(confirmButton);
-        menu->setContentSize({W,H});
-        menu->setAnchorPoint({0.f,0.f});
-        menu->setPosition({0.f,0.f});
-        panel->addChild(menu,20);
+        menu->setContentSize({W,H}); menu->setAnchorPoint({0.f,0.f}); menu->setPosition({0.f,0.f});
+        panel->addChild(menu,30);
         m_fields->controls=menu;
         m_fields->previewButton=previewButton;
         m_fields->cancelButton=cancelButton;
         m_fields->confirmButton=confirmButton;
         cancelButton->setVisible(false); confirmButton->setVisible(false);
 
-        // Separate functional pages keep the studio compact instead of stacking
-        // every generation control into one crowded row.
-        auto decorOptions = CCMenu::create();
-        auto cameraOptions = CCMenu::create();
-        auto effectsOptions = CCMenu::create();
+        // Navigation is separated from settings; every page has a clear title
+        // and a short explanation of what its switches actually add.
+        auto decorOptions=CCMenu::create();
+        auto cameraOptions=CCMenu::create();
+        auto effectsOptions=CCMenu::create();
+        auto optionTitle=label("DECOR SETTINGS",.22f,{135,162,181});
+        if(optionTitle){optionTitle->setPosition({W*.5f,116.f});panel->addChild(optionTitle,10);}
         auto ambienceButton=CCMenuItemSpriteExtra::create(
-            ButtonSprite::create(g_ambience ? "AMBIENCE ON" : "AMBIENCE OFF",104,0,.48f,true,"goldFont.fnt","GJ_button_01.png",22.f),
-            this,menu_selector(JideEditorUI::onToggleAmbience)
-        );
+            ButtonSprite::create(g_ambience?"AMBIENCE  ON":"AMBIENCE  OFF",142,0,.52f,true,"goldFont.fnt",g_ambience?"GJ_button_01.png":"GJ_button_05.png",24.f),
+            this,menu_selector(JideEditorUI::onToggleAmbience));
         auto paletteButton=CCMenuItemSpriteExtra::create(
-            ButtonSprite::create("PALETTE 1",92,0,.48f,true,"goldFont.fnt","GJ_button_01.png",22.f),
-            this,menu_selector(JideEditorUI::onNextPalette)
-        );
-        ambienceButton->setPosition({W*.5f-58,56});
-        paletteButton->setPosition({W*.5f+58,56});
-        decorOptions->addChild(ambienceButton);
-        decorOptions->addChild(paletteButton);
+            ButtonSprite::create("CHANGE PALETTE",142,0,.52f,true,"goldFont.fnt","GJ_button_01.png",24.f),
+            this,menu_selector(JideEditorUI::onNextPalette));
+        ambienceButton->setPosition({W*.5f-78.f,78.f});
+        paletteButton->setPosition({W*.5f+78.f,78.f});
+        decorOptions->addChild(ambienceButton); decorOptions->addChild(paletteButton);
 
+        auto cameraTitle=label("CAMERA MOVEMENT",.22f,{135,162,181});
+        if(cameraTitle){cameraTitle->setPosition({W*.5f,116.f});cameraOptions->addChild(cameraTitle);}
         auto cameraButton=CCMenuItemSpriteExtra::create(
-            ButtonSprite::create(g_cameraEnabled ? "CAMERA ON" : "CAMERA OFF",112,0,.48f,true,"goldFont.fnt","GJ_button_01.png",22.f),
-            this,menu_selector(JideEditorUI::onToggleCamera)
-        );
-        cameraButton->setPosition({W*.5f,56});
-        cameraOptions->addChild(cameraButton);
+            ButtonSprite::create(g_cameraEnabled?"CAMERA CUES  ON":"CAMERA CUES  OFF",190,0,.54f,true,"goldFont.fnt",g_cameraEnabled?"GJ_button_01.png":"GJ_button_05.png",24.f),
+            this,menu_selector(JideEditorUI::onToggleCamera));
+        cameraButton->setPosition({W*.5f,78.f}); cameraOptions->addChild(cameraButton);
 
+        auto effectsTitle=label("SCENE EFFECTS",.22f,{135,162,181});
+        if(effectsTitle){effectsTitle->setPosition({W*.5f,116.f});effectsOptions->addChild(effectsTitle);}
         auto waterButton=CCMenuItemSpriteExtra::create(
-            ButtonSprite::create(g_waterEnabled ? "WATER FX ON" : "WATER FX OFF",112,0,.48f,true,"goldFont.fnt","GJ_button_01.png",22.f),
-            this,menu_selector(JideEditorUI::onToggleWater)
-        );
-        waterButton->setPosition({W*.5f,56});
-        effectsOptions->addChild(waterButton);
+            ButtonSprite::create(g_waterEnabled?"WATER FX  ON":"WATER FX  OFF",190,0,.54f,true,"goldFont.fnt",g_waterEnabled?"GJ_button_01.png":"GJ_button_05.png",24.f),
+            this,menu_selector(JideEditorUI::onToggleWater));
+        waterButton->setPosition({W*.5f,78.f}); effectsOptions->addChild(waterButton);
 
-        for (auto options : {decorOptions,cameraOptions,effectsOptions}) {
-            options->setContentSize({W,H});
-            options->setAnchorPoint({0.f,0.f});
-            options->setPosition({0.f,0.f});
-            panel->addChild(options,21);
+        for(auto options:{decorOptions,cameraOptions,effectsOptions}){
+            options->setContentSize({W,H}); options->setAnchorPoint({0.f,0.f});
+            options->setPosition({0.f,0.f}); panel->addChild(options,21);
         }
         m_fields->decorOptions=decorOptions;
         m_fields->cameraOptions=cameraOptions;
@@ -529,26 +520,20 @@ class $modify(JideEditorUI, EditorUI) {
         auto tabs=CCMenu::create();
         const char* tabNames[]={"DECOR","CAMERA","EFFECTS"};
         SEL_MenuHandler tabCallbacks[]={menu_selector(JideEditorUI::onTabDecor),menu_selector(JideEditorUI::onTabCamera),menu_selector(JideEditorUI::onTabEffects)};
-        float tabX[]={74.f,180.f,286.f};
+        float tabX[]={W*.5f-126.f,W*.5f,W*.5f+126.f};
         for(int i=0;i<3;i++){
             auto tab=CCMenuItemSpriteExtra::create(
-                ButtonSprite::create(tabNames[i],88,0,.48f,true,"goldFont.fnt",i==0?"GJ_button_01.png":"GJ_button_05.png",22.f),
-                this,tabCallbacks[i]
-            );
-            tab->setPosition({tabX[i],104});
-            tabs->addChild(tab);
+                ButtonSprite::create(tabNames[i],112,0,.52f,true,"goldFont.fnt",i==0?"GJ_button_01.png":"GJ_button_05.png",24.f),
+                this,tabCallbacks[i]);
+            tab->setPosition({tabX[i],153.f}); tabs->addChild(tab);
         }
-        tabs->setContentSize({W,H});
-        tabs->setAnchorPoint({0.f,0.f});
-        tabs->setPosition({0.f,0.f});
+        tabs->setContentSize({W,H}); tabs->setAnchorPoint({0.f,0.f}); tabs->setPosition({0.f,0.f});
         panel->addChild(tabs,22);
         m_fields->tabMenu=tabs;
         m_fields->decorOptions->setVisible(true);
         m_fields->cameraOptions->setVisible(false);
         m_fields->effectsOptions->setVisible(false);
         m_fields->activeTab=0;
-
-
 
         panel->setVisible(false); menu->setVisible(false);
         return true;
@@ -571,44 +556,44 @@ class $modify(JideEditorUI, EditorUI) {
         auto d=m_fields->preview;
         if(!d) return;
         d->clear();
-        d->drawRect(CCRect(0,0,296,62),{.025f,.045f,.070f,.98f},1.f,{.13f,.24f,.30f,.9f});
+        d->drawRect(CCRect(0,0,380,66),{.025f,.045f,.070f,.98f},1.f,{.13f,.24f,.30f,.9f});
         auto color=[](ccColor3B c){return ccc4f(c.r/255.f,c.g/255.f,c.b/255.f,1.f);};
         auto a=color(s.main), b=color(s.detail), hi=color(s.accent);
-        d->drawSegment({16,12},{280,12},1.6f,b);
-        d->drawSegment({16,50},{280,50},1.6f,b);
-        d->drawSegment({16,12},{16,50},1.6f,b);
-        d->drawSegment({280,12},{280,50},1.6f,b);
-        d->drawDot({16,12},3.5f,hi); d->drawDot({280,12},3.5f,hi);
-        d->drawDot({16,50},3.5f,hi); d->drawDot({280,50},3.5f,hi);
-        d->drawSegment({38,31},{258,31},1.f,a);
+        d->drawSegment({18,13},{362,13},1.6f,b);
+        d->drawSegment({18,53},{362,53},1.6f,b);
+        d->drawSegment({18,13},{18,53},1.6f,b);
+        d->drawSegment({362,13},{362,53},1.6f,b);
+        d->drawDot({18,13},3.5f,hi); d->drawDot({362,13},3.5f,hi);
+        d->drawDot({18,53},3.5f,hi); d->drawDot({362,53},3.5f,hi);
+        d->drawSegment({42,33},{338,33},1.f,a);
         if(s.motif==0) {
-            for(int i=0;i<8;i++){float t=i*0.785398f; CCPoint p1={148+13*std::cos(t),31+13*std::sin(t)}; CCPoint p2={148+19*std::cos(t+.35f),31+19*std::sin(t+.35f)}; d->drawSegment(p1,p2,2.f,hi);}
-            d->drawDot({148,31},5.f,b); d->drawDot({95,31},3.f,hi); d->drawDot({201,31},3.f,hi);
+            for(int i=0;i<8;i++){float t=i*0.785398f; CCPoint p1={190+13*std::cos(t),33+13*std::sin(t)}; CCPoint p2={190+19*std::cos(t+.35f),33+19*std::sin(t+.35f)}; d->drawSegment(p1,p2,2.f,hi);}
+            d->drawDot({190,33},5.f,b); d->drawDot({120,33},3.f,hi); d->drawDot({260,33},3.f,hi);
         } else if(s.motif==1) {
-            CCPoint p[4]={{126,19},{140,43},{154,19},{168,43}};
+            CCPoint p[4]={{168,19},{182,47},{198,19},{212,47}};
             d->drawSegment(p[0],p[1],2.2f,hi); d->drawSegment(p[1],p[2],2.2f,hi); d->drawSegment(p[2],p[3],2.2f,hi);
-            d->drawDot({72,31},3.f,b); d->drawDot({224,31},3.f,b);
+            d->drawDot({88,33},3.f,b); d->drawDot({292,33},3.f,b);
         } else if(s.motif==2) {
-            for(int i=0;i<9;i++){float x=52+i*24.f; float y=31+8*std::sin(i*.8f); if(i) {float px=52+(i-1)*24.f; float py=31+8*std::sin((i-1)*.8f); d->drawSegment({px,py},{x,y},2.f,hi);}}
-            d->drawDot({48,31},4.f,b); d->drawDot({248,31},4.f,b);
+            for(int i=0;i<9;i++){float x=94+i*24.f; float y=33+8*std::sin(i*.8f); if(i) {float px=94+(i-1)*24.f; float py=33+8*std::sin((i-1)*.8f); d->drawSegment({px,py},{x,y},2.f,hi);}}
+            d->drawDot({80,33},4.f,b); d->drawDot({300,33},4.f,b);
         } else if(s.motif==3) {
-            for(int i=0;i<5;i++){float x=76+i*36.f; d->drawSegment({x,20},{x,42},1.5f,b); d->drawDot({x,31},3.2f,hi);}
-            d->drawSegment({76,20},{220,20},1.4f,hi); d->drawSegment({76,42},{220,42},1.4f,hi);
+            for(int i=0;i<5;i++){float x=100+i*45.f; d->drawSegment({x,20},{x,46},1.5f,b); d->drawDot({x,33},3.2f,hi);}
+            d->drawSegment({100,20},{280,20},1.4f,hi); d->drawSegment({100,46},{280,46},1.4f,hi);
         } else if(s.motif==4) {
-            CCPoint p[4]={{148,45},{160,31},{148,17},{136,31}};
+            CCPoint p[4]={{190,51},{208,33},{190,15},{172,33}};
             d->drawPolygon(p,4,hi,.8f,b);
-            d->drawSegment({76,20},{88,42},1.8f,hi); d->drawSegment({220,20},{208,42},1.8f,hi);
-            d->drawDot({148,31},3.f,a);
+            d->drawSegment({108,20},{122,46},1.8f,hi); d->drawSegment({272,20},{258,46},1.8f,hi);
+            d->drawDot({190,33},3.f,a);
         } else if(s.motif==6) {
-            for(int i=0;i<5;i++){float x=66+i*40.f; float y=(i%2)?42.f:20.f; d->drawSegment({x-10,y-9},{x+10,31},2.f,hi); d->drawSegment({x+10,31},{x+18,y+8},1.6f,b);}
-            d->drawSegment({52,16},{244,46},.8f,b); d->drawSegment({52,46},{244,16},.8f,b);
+            for(int i=0;i<5;i++){float x=90+i*50.f; float y=(i%2)?46.f:20.f; d->drawSegment({x-10,y-9},{x+10,31},2.f,hi); d->drawSegment({x+10,31},{x+18,y+8},1.6f,b);}
+            d->drawSegment({70,17},{310,49},.8f,b); d->drawSegment({70,49},{310,17},.8f,b);
         } else if(s.motif==7) {
-            for(int i=0;i<9;i++){float x=48+i*25.f; d->drawDot({x,31},(i%3==0)?7.f:5.f,b); d->drawDot({x,31},2.4f,hi);}
-            d->drawSegment({38,31},{258,31},.9f,hi);
+            for(int i=0;i<9;i++){float x=82+i*37.f; d->drawDot({x,31},(i%3==0)?7.f:5.f,b); d->drawDot({x,31},2.4f,hi);}
+            d->drawSegment({42,33},{338,33},.9f,hi);
         } else {
-            d->drawSegment({56,20},{240,20},1.f,hi);
-            d->drawSegment({56,42},{240,42},1.f,hi);
-            d->drawDot({148,31},4.f,hi);
+            d->drawSegment({80,20},{300,20},1.f,hi);
+            d->drawSegment({80,46},{300,46},1.f,hi);
+            d->drawDot({190,33},4.f,hi);
         }
     }
 

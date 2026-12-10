@@ -1,0 +1,339 @@
+{
+  "schema": "jide.template-pack",
+  "version": 1,
+  "description": "Original Jide composition recipes. Recipes are data-driven style definitions; preview SVGs are visual references, not Geometry Dash screenshots.",
+  "coordinateSystem": "selection-relative; anchor positions are resolved against exposed selected-object contour",
+  "templates": [
+    {
+      "id": "cosmos_orbital",
+      "name": "COSMOS / ORBITAL",
+      "family": "celestial",
+      "palette": [
+        "#11172f",
+        "#394d91",
+        "#9bb7ff",
+        "#d8e4ff"
+      ],
+      "blueprint": "HALO ARRAY",
+      "density": 3,
+      "modules": [
+        "double_perimeter",
+        "orbital_rings",
+        "radial_nodes",
+        "micro_stars",
+        "bridged_platforms"
+      ],
+      "layers": [
+        {
+          "name": "base",
+          "z": 1,
+          "opacity": 1
+        },
+        {
+          "name": "structure",
+          "z": 2,
+          "opacity": 0.92
+        },
+        {
+          "name": "detail",
+          "z": 3,
+          "opacity": 0.82
+        },
+        {
+          "name": "glow",
+          "z": 4,
+          "opacity": 0.65
+        }
+      ],
+      "motifs": [
+        "ring",
+        "arc",
+        "star",
+        "rail",
+        "node"
+      ],
+      "recipe": {
+        "edgeSpacing": 28,
+        "anchor": "exposed-corners",
+        "branchChance": 0.34,
+        "ringCount": 5,
+        "detailCount": 42
+      }
+    },
+    {
+      "id": "antarctic_cathedral",
+      "name": "ANTARCTIC / CATHEDRAL",
+      "family": "crystalline",
+      "palette": [
+        "#102d48",
+        "#397da8",
+        "#a6e8f4",
+        "#e5fbff"
+      ],
+      "blueprint": "CATHEDRAL",
+      "density": 3,
+      "modules": [
+        "ice_buttresses",
+        "crystal_crowns",
+        "faceted_windows",
+        "frost_rails",
+        "hanging_shards"
+      ],
+      "layers": [
+        {
+          "name": "base",
+          "z": 1,
+          "opacity": 1
+        },
+        {
+          "name": "support",
+          "z": 2,
+          "opacity": 0.95
+        },
+        {
+          "name": "facets",
+          "z": 3,
+          "opacity": 0.84
+        },
+        {
+          "name": "frost",
+          "z": 4,
+          "opacity": 0.7
+        }
+      ],
+      "motifs": [
+        "facet",
+        "spire",
+        "pillar",
+        "diamond",
+        "frost"
+      ],
+      "recipe": {
+        "edgeSpacing": 24,
+        "anchor": "silhouette-corners",
+        "branchChance": 0.18,
+        "spireCount": 7,
+        "detailCount": 56
+      }
+    },
+    {
+      "id": "aquamarine_reef",
+      "name": "AQUAMARINE / REEF",
+      "family": "organic",
+      "palette": [
+        "#092e39",
+        "#087e83",
+        "#4ad8c0",
+        "#c1fff0"
+      ],
+      "blueprint": "REEF",
+      "density": 3,
+      "modules": [
+        "coral_branches",
+        "sea_fans",
+        "bubble_nodes",
+        "kelp_arcs",
+        "reef_lattice"
+      ],
+      "layers": [
+        {
+          "name": "base",
+          "z": 1,
+          "opacity": 1
+        },
+        {
+          "name": "reef",
+          "z": 2,
+          "opacity": 0.94
+        },
+        {
+          "name": "branches",
+          "z": 3,
+          "opacity": 0.84
+        },
+        {
+          "name": "bubbles",
+          "z": 4,
+          "opacity": 0.62
+        }
+      ],
+      "motifs": [
+        "branch",
+        "bubble",
+        "fan",
+        "wave",
+        "pearl"
+      ],
+      "recipe": {
+        "edgeSpacing": 22,
+        "anchor": "exposed-sides",
+        "branchChance": 0.68,
+        "branchDepth": 4,
+        "detailCount": 64
+      }
+    },
+    {
+      "id": "fracture_ember",
+      "name": "FRACTURE / EMBER",
+      "family": "angular",
+      "palette": [
+        "#321421",
+        "#8f294c",
+        "#f06b62",
+        "#ffd09a"
+      ],
+      "blueprint": "FRACTURE",
+      "density": 3,
+      "modules": [
+        "fractured_plates",
+        "offset_blades",
+        "ember_trails",
+        "broken_rails",
+        "impact_shards"
+      ],
+      "layers": [
+        {
+          "name": "base",
+          "z": 1,
+          "opacity": 1
+        },
+        {
+          "name": "plates",
+          "z": 2,
+          "opacity": 0.96
+        },
+        {
+          "name": "shards",
+          "z": 3,
+          "opacity": 0.86
+        },
+        {
+          "name": "embers",
+          "z": 4,
+          "opacity": 0.72
+        }
+      ],
+      "motifs": [
+        "shard",
+        "blade",
+        "spark",
+        "slash",
+        "fracture"
+      ],
+      "recipe": {
+        "edgeSpacing": 20,
+        "anchor": "contour-corners",
+        "branchChance": 0.42,
+        "shardCount": 48,
+        "detailCount": 60
+      }
+    },
+    {
+      "id": "voidline_frame",
+      "name": "VOIDLINE / FRAME",
+      "family": "minimal",
+      "palette": [
+        "#11151d",
+        "#414d61",
+        "#9aadc6",
+        "#e3edf8"
+      ],
+      "blueprint": "FRAME",
+      "density": 2,
+      "modules": [
+        "double_frame",
+        "corner_locks",
+        "broken_rails",
+        "micro_pins",
+        "negative_space"
+      ],
+      "layers": [
+        {
+          "name": "base",
+          "z": 1,
+          "opacity": 1
+        },
+        {
+          "name": "frame",
+          "z": 2,
+          "opacity": 0.9
+        },
+        {
+          "name": "pins",
+          "z": 3,
+          "opacity": 0.7
+        }
+      ],
+      "motifs": [
+        "line",
+        "corner",
+        "pin",
+        "bracket",
+        "gap"
+      ],
+      "recipe": {
+        "edgeSpacing": 34,
+        "anchor": "exposed-contour",
+        "branchChance": 0.12,
+        "frameInset": 16,
+        "detailCount": 28
+      }
+    },
+    {
+      "id": "nine_circles_pulse",
+      "name": "NINE CIRCLES / PULSE",
+      "family": "neon",
+      "palette": [
+        "#1a123e",
+        "#6237a9",
+        "#d85bff",
+        "#ffc4ff"
+      ],
+      "blueprint": "HALO ARRAY",
+      "density": 3,
+      "modules": [
+        "pulse_rings",
+        "neon_spines",
+        "repeater_nodes",
+        "wave_rails",
+        "halo_clusters"
+      ],
+      "layers": [
+        {
+          "name": "base",
+          "z": 1,
+          "opacity": 1
+        },
+        {
+          "name": "spines",
+          "z": 2,
+          "opacity": 0.95
+        },
+        {
+          "name": "rings",
+          "z": 3,
+          "opacity": 0.88
+        },
+        {
+          "name": "pulse",
+          "z": 4,
+          "opacity": 0.74
+        }
+      ],
+      "motifs": [
+        "ring",
+        "pulse",
+        "spine",
+        "node",
+        "wave"
+      ],
+      "recipe": {
+        "edgeSpacing": 26,
+        "anchor": "silhouette-corners",
+        "branchChance": 0.5,
+        "ringCount": 9,
+        "detailCount": 72
+      }
+    }
+  ]
+}

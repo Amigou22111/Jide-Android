@@ -437,25 +437,25 @@ class $modify(JideEditorUI, EditorUI) {
         auto circle = CCDrawNode::create();
         // CCDrawNode does not infer its bounds from drawDot/drawSegment.
         // Without an explicit size the menu item has a zero-sized hitbox.
-        circle->setContentSize({44.f, 44.f});
-        circle->drawDot({22,22},20,{.035f,.075f,.105f,.98f});
-        circle->drawDot({22,22},17,{.07f,.15f,.19f,.98f});
-        circle->drawSegment({22,7},{22,37},1.5f,{.25f,.85f,.78f,1.f});
-        circle->drawSegment({7,22},{37,22},1.5f,{.25f,.85f,.78f,1.f});
-        auto glyph = label("J", .82f, {205,255,246});
-        if (glyph) { glyph->setPosition({22,22}); circle->addChild(glyph,2); }
+        circle->setContentSize({56.f, 56.f});
+        circle->drawDot({28,28},27,{.18f,.78f,.70f,.32f});
+        circle->drawDot({28,28},23,{.035f,.075f,.105f,1.f});
+        circle->drawDot({28,28},19,{.075f,.16f,.20f,1.f});
+        circle->drawDot({28,28},16,{.10f,.22f,.25f,1.f});
+        auto glyph = label("J", .92f, {220,255,249});
+        if (glyph) { glyph->setPosition({28,28}); circle->addChild(glyph,2); }
         auto item = CCMenuItemSpriteExtra::create(circle,this,menu_selector(JideEditorUI::onToggle));
         item->setID("jide-toggle"_spr);
-        item->setPosition({22.f,22.f});
+        item->setPosition({28.f,28.f});
         toggle->addChild(item);
-        toggle->setContentSize({44.f,44.f});
+        toggle->setContentSize({56.f,56.f});
         toggle->setAnchorPoint({0.f,0.f});
-        float defaultToggleX = win.width - 58.f;
-        float defaultToggleY = win.height * .52f - 22.f;
+        float defaultToggleX = win.width - 70.f;
+        float defaultToggleY = win.height * .52f - 28.f;
         float savedToggleX = Mod::get()->getSavedValue<float>("toggle-x", defaultToggleX);
         float savedToggleY = Mod::get()->getSavedValue<float>("toggle-y", defaultToggleY);
-        savedToggleX = std::clamp(savedToggleX, 0.f, win.width - 44.f);
-        savedToggleY = std::clamp(savedToggleY, 0.f, win.height - 44.f);
+        savedToggleX = std::clamp(savedToggleX, 0.f, win.width - 56.f);
+        savedToggleY = std::clamp(savedToggleY, 0.f, win.height - 56.f);
         toggle->setPosition({savedToggleX, savedToggleY});
         addChild(toggle,1200);
         m_fields->toggleMenu = toggle;
@@ -466,7 +466,7 @@ class $modify(JideEditorUI, EditorUI) {
         dragListener->began = [this](CCTouch* touch, CCEvent*) {
             if (!m_fields->toggleMenu || !m_fields->toggleMenu->isVisible()) return false;
             auto local = m_fields->toggleMenu->convertToNodeSpace(touch->getLocation());
-            if (!CCRect(0,0,44,44).containsPoint(local)) return false;
+            if (!CCRect(0,0,56,56).containsPoint(local)) return false;
             auto inParent = this->convertToNodeSpace(touch->getLocation());
             m_fields->draggingToggle = true;
             m_fields->movedToggle = false;
@@ -479,8 +479,8 @@ class $modify(JideEditorUI, EditorUI) {
             auto inParent = this->convertToNodeSpace(touch->getLocation());
             if (ccpDistance(inParent, m_fields->toggleTouchStart) > 7.f) m_fields->movedToggle = true;
             auto pos = ccpAdd(inParent, m_fields->toggleTouchOffset);
-            pos.x = std::clamp(pos.x, 0.f, win.width - 44.f);
-            pos.y = std::clamp(pos.y, 0.f, win.height - 44.f);
+            pos.x = std::clamp(pos.x, 0.f, win.width - 56.f);
+            pos.y = std::clamp(pos.y, 0.f, win.height - 56.f);
             m_fields->toggleMenu->setPosition(pos);
         };
         dragListener->ended = [this](CCTouch*, CCEvent*) {
@@ -844,6 +844,12 @@ class $modify(JideEditorUI, EditorUI) {
         CC_SAFE_RETAIN(m_fields->sourceSelection);
         auto editor = LevelEditorLayer::get();
         if (!editor) return;
+        if (m_fields->sourceSelection->count() > 1200) {
+            CC_SAFE_RELEASE(m_fields->sourceSelection);
+            m_fields->sourceSelection = nullptr;
+            FLAlertLayer::create("Jide","Selection is too large. Select a smaller section (up to 1200 objects).","OK")->show();
+            return;
+        }
         auto items = buildDecoration(m_fields->sourceSelection, STYLES[g_style]);
         if (items.empty()) {
             FLAlertLayer::create("Jide","No usable structure was found in the selection.","OK")->show();
@@ -852,7 +858,9 @@ class $modify(JideEditorUI, EditorUI) {
         auto before = editor->getAllObjects();
         std::unordered_set<GameObject*> beforeObjects;
         if (before) for (auto obj : CCArrayExt<GameObject*>(before)) if (obj) beforeObjects.insert(obj);
-        auto created = editor->createObjectsFromString(serialize(items),true,true);
+        if (items.size() > 180) items.resize(180);
+        // Keep GD's normal object limit enabled during preview creation.
+        auto created = editor->createObjectsFromString(serialize(items),true,false);
         if (!created || created->count() == 0) {
             // GD may return an empty array even when it created objects. Diff by
             // pointer identity, not array index: editor objects may be sorted by X.

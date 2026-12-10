@@ -47,6 +47,20 @@ bool g_waterEnabled = true;
 size_t g_palette = 0;
 int g_detailLevel = 1;
 
+// Hand-authored composition blueprints. Each blueprint adds a different
+// architectural rhythm around the selected silhouette.
+struct DecoBlueprint { char const* name; char const* hint; };
+constexpr DecoBlueprint BLUEPRINTS[] = {
+    {"FRAME", "Double perimeter and corner locks"},
+    {"CATHEDRAL", "Repeated pillars and crown arches"},
+    {"REEF", "Organic clusters and branching nodes"},
+    {"SPIRE", "Tall rhythm towers and cross braces"},
+    {"FRACTURE", "Alternating shards and broken rails"},
+    {"HALO ARRAY", "Orbit nodes and concentric accents"}
+};
+constexpr size_t BLUEPRINT_COUNT = sizeof(BLUEPRINTS) / sizeof(BLUEPRINTS[0]);
+size_t g_blueprint = 0;
+
 std::string num(float v) {
     auto s = fmt::format("{:.2f}", v);
     while (s.size() && s.back() == '0') s.pop_back();
@@ -236,6 +250,85 @@ std::vector<Deco> buildDecoration(CCArray* selected, JideStyle const& st) {
             }
             push(out,467,cx,cy,0.f,std::max(.8f,width/30.f),std::max(.8f,height/30.f),0);
             break;
+    }
+
+
+    // Apply one of six hand-authored composition blueprints. These are
+    // separate structural layouts, not just color presets.
+    const float pad = std::clamp(std::min(width, height) * .12f, 10.f, 34.f);
+    const float left = minX - pad, right = maxX + pad;
+    const float bottom = minY - pad, top = maxY + pad;
+    const float spanX = std::max(30.f, right-left);
+    const float spanY = std::max(30.f, top-bottom);
+    const int modules = std::clamp(static_cast<int>(spanX / 82.f), 2, 12);
+    switch (g_blueprint) {
+        case 0: { // FRAME: twin rails, interrupted at the center.
+            for (int side=0; side<2; ++side) {
+                float y = side ? top : bottom;
+                push(out,468,left+spanX*.25f,y,0.f,spanX/120.f,.34f*scale,2);
+                push(out,468,left+spanX*.75f,y,0.f,spanX/120.f,.34f*scale,2);
+            }
+            for (int i=0;i<4;i++) {
+                float x=(i%2)?right:left, y=(i<2)?top:bottom;
+                push(out,236,x,y,0.f,.62f*scale,.62f*scale,4);
+                push(out,50,x+(i%2?-1.f:1.f)*8.f*scale,y+(i<2?-1.f:1.f)*8.f*scale,0.f,.25f,.25f,5);
+            }
+            break;
+        }
+        case 1: { // CATHEDRAL: pillars, capitals and a stepped crown.
+            for(int i=0;i<=modules;i++) {
+                float x=left+spanX*i/modules;
+                push(out,468,x,bottom+spanY*.28f,90.f,.32f*scale,spanY/100.f,2);
+                push(out,468,x,top-spanY*.22f,90.f,.25f*scale,spanY/115.f,2);
+                push(out,236,x,top-spanY*.18f,0.f,.38f*scale,.38f*scale,4);
+                if(i%2==0) push(out,85,x,top+7.f*scale,45.f,.42f*scale,.42f*scale,4);
+            }
+            push(out,468,cx,top+pad*.65f,0.f,spanX/95.f,.38f*scale,3);
+            break;
+        }
+        case 2: { // REEF: clustered branches with alternating growth.
+            for(int i=0;i<modules*2;i++) {
+                float t=(i+.5f)/(modules*2.f), x=left+spanX*t;
+                float y=cy+std::sin(t*12.566f)*spanY*.28f;
+                float dir=(i%2)?1.f:-1.f;
+                push(out,236,x,y,0.f,.35f*scale,.35f*scale,4);
+                push(out,468,x+dir*9.f*scale,y+dir*12.f*scale,dir>0?45.f:135.f,.22f*scale,.62f*scale,3);
+                push(out,1888,x+dir*17.f*scale,y+dir*22.f*scale,0.f,.22f*scale,.22f*scale,5);
+            }
+            break;
+        }
+        case 3: { // SPIRE: towers of different heights and cross braces.
+            for(int i=0;i<=modules;i++) {
+                float x=left+spanX*i/modules;
+                float h=spanY*(.35f+.12f*(i%3));
+                push(out,468,x,bottom+h*.5f,90.f,.28f*scale,h/105.f,2);
+                push(out,236,x,bottom+h,0.f,.42f*scale,.42f*scale,4);
+                if(i<modules) push(out,468,x+spanX/modules*.5f,bottom+h*.72f,0.f,
+                    spanX/modules/42.f,.2f*scale,3);
+            }
+            break;
+        }
+        case 4: { // FRACTURE: crossing diagonals and offset plates.
+            for(int i=0;i<modules;i++) {
+                float x=left+spanX*(i+.5f)/modules;
+                float y=(i%2)?top:bottom;
+                push(out,85,x,y,(i%2)?-35.f:35.f,.58f*scale,.58f*scale,4);
+                push(out,468,x,cy,(i%2)?-24.f:24.f,.22f*scale,spanY/75.f,3);
+                if(i%2==0) push(out,1887,x+12.f*scale,y,0.f,.2f*scale,.2f*scale,5);
+            }
+            break;
+        }
+        default: { // HALO ARRAY: nested orbital stations.
+            for(int i=0;i<modules+2;i++) {
+                float t=(i+.5f)/(modules+2.f), x=left+spanX*t;
+                float y=cy+std::sin(t*6.28318f)*spanY*.24f;
+                float s=(i%3==0?.58f:.36f)*scale;
+                push(out,236,x,y,0.f,s,s,4);
+                push(out,1888,x-10.f*scale,y+13.f*scale,0.f,.2f*scale,.2f*scale,5);
+                push(out,468,x, y+(i%2?1.f:-1.f)*pad*.45f,0.f,.32f*scale,.18f*scale,3);
+            }
+            break;
+        }
     }
 
     // Add small insets at selected structural cells. Their spacing is
@@ -483,12 +576,17 @@ class $modify(JideEditorUI, EditorUI) {
             ButtonSprite::create("COLORS",104,0,.48f,true,"goldFont.fnt","GJ_button_01.png",22.f),
             this,menu_selector(JideEditorUI::onNextPalette));
         auto detailButton=CCMenuItemSpriteExtra::create(
-            ButtonSprite::create("DENSITY: MED",112,0,.45f,true,"goldFont.fnt","GJ_button_01.png",22.f),
+            ButtonSprite::create("DENSITY",86,0,.42f,true,"goldFont.fnt","GJ_button_01.png",20.f),
             this,menu_selector(JideEditorUI::onDetailLevel));
-        ambienceButton->setPosition({W*.5f-140.f,52.f});
-        paletteButton->setPosition({W*.5f,52.f});
-        detailButton->setPosition({W*.5f+140.f,52.f});
-        decorOptions->addChild(ambienceButton); decorOptions->addChild(paletteButton); decorOptions->addChild(detailButton);
+        auto blueprintButton=CCMenuItemSpriteExtra::create(
+            ButtonSprite::create("FORM",86,0,.42f,true,"goldFont.fnt","GJ_button_01.png",20.f),
+            this,menu_selector(JideEditorUI::onNextBlueprint));
+        ambienceButton->setPosition({W*.5f-150.f,52.f});
+        paletteButton->setPosition({W*.5f-50.f,52.f});
+        detailButton->setPosition({W*.5f+50.f,52.f});
+        blueprintButton->setPosition({W*.5f+150.f,52.f});
+        decorOptions->addChild(ambienceButton); decorOptions->addChild(paletteButton);
+        decorOptions->addChild(detailButton); decorOptions->addChild(blueprintButton);
 
         auto cameraTitle=label("CAMERA OPTIONS  (SEPARATE FROM DECOR PREVIEW)",.19f,{135,162,181});
         if(cameraTitle){cameraTitle->setPosition({W*.5f,80.f});cameraOptions->addChild(cameraTitle);}
@@ -688,6 +786,17 @@ class $modify(JideEditorUI, EditorUI) {
         static char const* names[]={"DETAIL  LOW","DETAIL  MED","DETAIL  HIGH"};
         if(auto item=typeinfo_cast<CCMenuItemSpriteExtra*>(sender))
             item->setNormalImage(ButtonSprite::create(names[g_detailLevel],104,0,.48f,true,"goldFont.fnt","GJ_button_01.png",22.f));
+        if(m_fields->previewObjects && m_fields->previewObjects->count()) onCancelPreview(nullptr);
+    }
+
+    void onNextBlueprint(CCObject* sender) {
+        g_blueprint=(g_blueprint+1)%BLUEPRINT_COUNT;
+        if(auto item=typeinfo_cast<CCMenuItemSpriteExtra*>(sender))
+            item->setNormalImage(ButtonSprite::create(
+                fmt::format("FORM {}",g_blueprint+1).c_str(),86,0,.42f,true,
+                "goldFont.fnt","GJ_button_01.png",20.f));
+        Notification::create(fmt::format("{} — {}",BLUEPRINTS[g_blueprint].name,
+            BLUEPRINTS[g_blueprint].hint),NotificationIcon::Info)->show();
         if(m_fields->previewObjects && m_fields->previewObjects->count()) onCancelPreview(nullptr);
     }
 

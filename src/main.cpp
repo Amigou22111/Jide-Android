@@ -442,7 +442,7 @@ class $modify(JideEditorUI, EditorUI) {
         circle->drawDot({28,28},25.f,{.20f,.88f,.78f,1.f});
         circle->drawDot({28,28},22.5f,{.025f,.055f,.085f,1.f});
         circle->drawDot({28,28},19.5f,{.045f,.105f,.135f,1.f});
-        circle->drawCircle({28,28},16.5f,{.10f,.25f,.28f,.95f},1.0f,24,0.f);
+        circle->drawCircle({28,28},16.5f,{.10f,.25f,.28f,.95f},1.0f,{.02f,.08f,.09f,.95f},24);
         circle->drawSegment({17,39},{23,43},1.2f,{.62f,.98f,.92f,.65f});
         auto glyph = label("J", 1.02f, {232,255,251});
         if (glyph) { glyph->setPosition({28,27}); circle->addChild(glyph,2); }

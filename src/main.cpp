@@ -435,15 +435,17 @@ class $modify(JideEditorUI, EditorUI) {
 
         auto toggle = CCMenu::create();
         auto circle = CCDrawNode::create();
-        // CCDrawNode does not infer its bounds from drawDot/drawSegment.
-        // Without an explicit size the menu item has a zero-sized hitbox.
+        // Compact circular launcher with a clear rim, inset ring and custom J mark.
+        // Keep explicit bounds so the drag delegate has a reliable 56px hit target.
         circle->setContentSize({56.f, 56.f});
-        circle->drawDot({28,28},27,{.18f,.78f,.70f,.32f});
-        circle->drawDot({28,28},23,{.035f,.075f,.105f,1.f});
-        circle->drawDot({28,28},19,{.075f,.16f,.20f,1.f});
-        circle->drawDot({28,28},16,{.10f,.22f,.25f,1.f});
-        auto glyph = label("J", .92f, {220,255,249});
-        if (glyph) { glyph->setPosition({28,28}); circle->addChild(glyph,2); }
+        circle->drawDot({28,28},27.5f,{.025f,.72f,.66f,.22f});
+        circle->drawDot({28,28},25.f,{.20f,.88f,.78f,1.f});
+        circle->drawDot({28,28},22.5f,{.025f,.055f,.085f,1.f});
+        circle->drawDot({28,28},19.5f,{.045f,.105f,.135f,1.f});
+        circle->drawCircle({28,28},16.5f,{.10f,.25f,.28f,.95f},1.0f,24);
+        circle->drawSegment({17,39},{23,43},1.2f,{.62f,.98f,.92f,.65f});
+        auto glyph = label("J", 1.02f, {232,255,251});
+        if (glyph) { glyph->setPosition({28,27}); circle->addChild(glyph,2); }
         auto item = CCMenuItemSpriteExtra::create(circle,this,menu_selector(JideEditorUI::onToggle));
         item->setID("jide-toggle"_spr);
         item->setPosition({28.f,28.f});
@@ -515,6 +517,15 @@ class $modify(JideEditorUI, EditorUI) {
         top->setPosition({0,H-3.f}); panel->addChild(top);
         auto header=CCLayerColor::create({12,22,34,255},W,H-3.f);
         header->setPosition({0,3.f}); panel->addChild(header);
+        // Subtle technical texture drawn natively: no external font/image dependency.
+        auto panelDetail=CCDrawNode::create();
+        panelDetail->setContentSize({W,H});
+        for (int x=116; x<W-12; x+=24)
+            panelDetail->drawSegment({static_cast<float>(x),66.f},{static_cast<float>(x),H-66.f},.45f,{.16f,.34f,.39f,.16f});
+        for (int y=84; y<H-70; y+=24)
+            panelDetail->drawSegment({116.f,static_cast<float>(y)},{W-12.f,static_cast<float>(y)},.45f,{.16f,.34f,.39f,.12f});
+        panelDetail->drawSegment({116.f,H-68.f},{W-12.f,H-68.f},1.f,{.25f,.75f,.68f,.42f});
+        panel->addChild(panelDetail,2);
         auto headerLine=CCLayerColor::create({25,61,72,255},W,1.f);
         headerLine->setPosition({0,H-58.f}); panel->addChild(headerLine);
         addText(panel,"JIDE",20,H-29.f,.68f,{242,250,255});

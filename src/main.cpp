@@ -721,7 +721,11 @@ class $modify(JideEditorUI, EditorUI) {
             FLAlertLayer::create("Jide","Select the structure you want to decorate first.","OK")->show();
             return;
         }
+        // Fields outlive this callback. CCArray::createWithArray returns an
+        // autoreleased array, so retain it before storing it in the layer.
+        CC_SAFE_RELEASE(m_fields->sourceSelection);
         m_fields->sourceSelection = CCArray::createWithArray(selected);
+        CC_SAFE_RETAIN(m_fields->sourceSelection);
         auto editor = LevelEditorLayer::get();
         if (!editor) return;
         auto items = buildDecoration(m_fields->sourceSelection, STYLES[g_style]);
@@ -747,7 +751,11 @@ class $modify(JideEditorUI, EditorUI) {
             FLAlertLayer::create("Jide","GD could not create the preview objects.","OK")->show();
             return;
         }
+        // Keep the preview array alive across frames; the factory returns an
+        // autoreleased CCArray and the layer stores it for Cancel / Apply.
+        CC_SAFE_RELEASE(m_fields->previewObjects);
         m_fields->previewObjects = CCArray::createWithArray(created);
+        CC_SAFE_RETAIN(m_fields->previewObjects);
         auto const& st = STYLES[g_style];
         static ccColor3B palettes[4][3] = {
             {{34,39,93},{91,104,196},{164,184,255}},
@@ -795,12 +803,14 @@ class $modify(JideEditorUI, EditorUI) {
                 if (obj) editor->removeObject(obj, false);
             }
         }
+        CC_SAFE_RELEASE(m_fields->previewObjects);
         m_fields->previewObjects = nullptr;
         if (m_fields->sourceSelection && m_fields->sourceSelection->count()) {
             deselectAll();
             selectObjects(m_fields->sourceSelection,true);
             updateButtons();
         }
+        CC_SAFE_RELEASE(m_fields->sourceSelection);
         m_fields->sourceSelection = nullptr;
         if (m_fields->previewButton) m_fields->previewButton->setVisible(true);
         if (m_fields->cancelButton) m_fields->cancelButton->setVisible(false);
@@ -816,7 +826,9 @@ class $modify(JideEditorUI, EditorUI) {
         selectObjects(kept,true);
         updateButtons();
         Notification::create(fmt::format("{}: applied {} decor pieces",STYLES[g_style].name,kept->count()),NotificationIcon::Success)->show();
+        CC_SAFE_RELEASE(m_fields->previewObjects);
         m_fields->previewObjects = nullptr;
+        CC_SAFE_RELEASE(m_fields->sourceSelection);
         m_fields->sourceSelection = nullptr;
         m_fields->previewButton->setVisible(true);
         m_fields->cancelButton->setVisible(false);

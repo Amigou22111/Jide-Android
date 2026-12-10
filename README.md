@@ -6,13 +6,15 @@ Jide is a free Geometry Dash editor extension built for Geode.
 - Animated, draggable floating J control.
 - Decor, Camera and Effects pages.
 - Twelve visual families, including Antarctic, Annihilated and Nine Circles.
+- Six composition blueprints: Frame, Cathedral, Reef, Spire, Fracture and Halo Array.
+- Separate density, ambience and palette controls.
 - Live style preview and Preview / Cancel / Apply workflow.
 - No activation keys, registration gate or key entry screen: all included features are available immediately.
 
 ## Decoration
 1. Select the structure in the editor.
 2. Open Jide with the floating J control.
-3. Choose a style and configure ambience / palette.
+3. Choose a style, a composition form and configure density / ambience / palette.
 4. Press **Preview Decor** to create a temporary draft.
 5. Press **Cancel** to remove the draft and restore the original selection, or **Apply** to keep it.
 

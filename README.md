@@ -29,3 +29,7 @@ GitHub Actions builds three separate packages: **Jide-Android32**, **Jide-Androi
 
 ## Verification
 CI success confirms compilation and packaging. It does not replace in-game testing. Check preview creation, cancel rollback, undo behavior and trigger behavior in Geometry Dash before publishing levels.
+
+## Included template assets
+
+The mod package now includes an original six-style composition recipe pack at `resources/templates/jide-template-pack.json` and six matching vector preview plates in `resources/previews/` (Cosmos, Antarctic, Aquamarine, Fracture, Voidline and Nine Circles). These preview plates are design references, not captured screenshots from Geometry Dash. The assets are stored under Geode's `resources/` directory and are included in the mod package by the Geode CMake setup.

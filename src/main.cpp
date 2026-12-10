@@ -5,6 +5,7 @@
 #include <Geode/binding/GameObject.hpp>
 #include <Geode/binding/UndoObject.hpp>
 #include <algorithm>
+#include <array>
 #include <cmath>
 #include <string>
 #include <vector>
@@ -253,79 +254,85 @@ std::vector<Deco> buildDecoration(CCArray* selected, JideStyle const& st) {
     }
 
 
-    // Apply one of six hand-authored composition blueprints. These are
-    // separate structural layouts, not just color presets.
-    const float pad = std::clamp(std::min(width, height) * .12f, 10.f, 34.f);
-    const float left = minX - pad, right = maxX + pad;
-    const float bottom = minY - pad, top = maxY + pad;
-    const float spanX = std::max(30.f, right-left);
-    const float spanY = std::max(30.f, top-bottom);
-    const int modules = std::clamp(static_cast<int>(spanX / 82.f), 2, 12);
-    switch (g_blueprint) {
-        case 0: { // FRAME: twin rails, interrupted at the center.
-            for (int side=0; side<2; ++side) {
-                float y = side ? top : bottom;
-                push(out,468,left+spanX*.25f,y,0.f,spanX/120.f,.34f*scale,2);
-                push(out,468,left+spanX*.75f,y,0.f,spanX/120.f,.34f*scale,2);
+    // Blueprint grammar is attached to the real selected silhouette.
+    // Avoid drawing a second rectangle around the selection: every module
+    // anchors to exposed cells and actual contour corners.
+    auto exposedSides=[&](Cell const& cell) {
+        return std::array<bool,4>{
+            !has(cell.gx,cell.gy+1), !has(cell.gx+1,cell.gy),
+            !has(cell.gx,cell.gy-1), !has(cell.gx-1,cell.gy)
+        };
+    };
+    int contourStride=std::max(1,static_cast<int>(cells.size()/
+        (g_detailLevel==0?12:(g_detailLevel==1?26:44))));
+    switch(g_blueprint) {
+        case 0: { // FRAME: layered trim only on exposed contour edges.
+            for(size_t i=0;i<cells.size();i+=contourStride) {
+                auto const& cell=cells[i]; auto sides=exposedSides(cell);
+                if(sides[0]) push(out,468,cell.x,cell.y+15.f,0.f,.72f*scale,.22f*scale,2);
+                if(sides[1]) push(out,471,cell.x+15.f,cell.y,90.f,.22f*scale,.72f*scale,2);
+                if(sides[2]) push(out,468,cell.x,cell.y-15.f,180.f,.72f*scale,.22f*scale,2);
+                if(sides[3]) push(out,471,cell.x-15.f,cell.y,270.f,.22f*scale,.72f*scale,2);
             }
-            for (int i=0;i<4;i++) {
-                float x=(i%2)?right:left, y=(i<2)?top:bottom;
-                push(out,236,x,y,0.f,.62f*scale,.62f*scale,4);
-                push(out,50,x+(i%2?-1.f:1.f)*8.f*scale,y+(i<2?-1.f:1.f)*8.f*scale,0.f,.25f,.25f,5);
+            for(size_t i=0;i<corners.size();i+=std::max<size_t>(1,corners.size()/16))
+                push(out,236,corners[i].x,corners[i].y,0.f,.48f*scale,.48f*scale,4);
+            break;
+        }
+        case 1: { // CATHEDRAL: repeated buttresses grow from contour corners.
+            for(size_t i=0;i<corners.size();i+=std::max<size_t>(1,corners.size()/12)) {
+                auto p=corners[i];
+                float dir=p.x<cx?-1.f:1.f, vert=p.y<cy?-1.f:1.f;
+                push(out,468,p.x+dir*7.f*scale,p.y,90.f,.3f*scale,.9f*scale,2);
+                push(out,85,p.x+dir*9.f*scale,p.y+vert*9.f*scale,45.f,.42f*scale,.42f*scale,4);
+                push(out,50,p.x,p.y,0.f,.22f*scale,.22f*scale,5);
             }
             break;
         }
-        case 1: { // CATHEDRAL: pillars, capitals and a stepped crown.
-            for(int i=0;i<=modules;i++) {
-                float x=left+spanX*i/modules;
-                push(out,468,x,bottom+spanY*.28f,90.f,.32f*scale,spanY/100.f,2);
-                push(out,468,x,top-spanY*.22f,90.f,.25f*scale,spanY/115.f,2);
-                push(out,236,x,top-spanY*.18f,0.f,.38f*scale,.38f*scale,4);
-                if(i%2==0) push(out,85,x,top+7.f*scale,45.f,.42f*scale,.42f*scale,4);
-            }
-            push(out,468,cx,top+pad*.65f,0.f,spanX/95.f,.38f*scale,3);
-            break;
-        }
-        case 2: { // REEF: clustered branches with alternating growth.
-            for(int i=0;i<modules*2;i++) {
-                float t=(i+.5f)/(modules*2.f), x=left+spanX*t;
-                float y=cy+std::sin(t*12.566f)*spanY*.28f;
-                float dir=(i%2)?1.f:-1.f;
-                push(out,236,x,y,0.f,.35f*scale,.35f*scale,4);
-                push(out,468,x+dir*9.f*scale,y+dir*12.f*scale,dir>0?45.f:135.f,.22f*scale,.62f*scale,3);
-                push(out,1888,x+dir*17.f*scale,y+dir*22.f*scale,0.f,.22f*scale,.22f*scale,5);
+        case 2: { // REEF: branching growth on alternating exposed cells.
+            for(size_t i=0;i<cells.size();i+=contourStride) {
+                auto const& cell=cells[i]; auto sides=exposedSides(cell);
+                int side=static_cast<int>((i/contourStride)%4);
+                if(!sides[side]) {
+                    for(int k=0;k<4;k++) if(sides[k]) { side=k; break; }
+                }
+                static constexpr float dx[]={0.f,1.f,0.f,-1.f};
+                static constexpr float dy[]={1.f,0.f,-1.f,0.f};
+                float x=cell.x+dx[side]*19.f*scale, y=cell.y+dy[side]*19.f*scale;
+                push(out,468,x,y,(side%2)?90.f:0.f,.2f*scale,.62f*scale,3);
+                push(out,1888,x+dx[side]*8.f*scale,y+dy[side]*8.f*scale,0.f,.28f*scale,.28f*scale,5);
             }
             break;
         }
-        case 3: { // SPIRE: towers of different heights and cross braces.
-            for(int i=0;i<=modules;i++) {
-                float x=left+spanX*i/modules;
-                float h=spanY*(.35f+.12f*(i%3));
-                push(out,468,x,bottom+h*.5f,90.f,.28f*scale,h/105.f,2);
-                push(out,236,x,bottom+h,0.f,.42f*scale,.42f*scale,4);
-                if(i<modules) push(out,468,x+spanX/modules*.5f,bottom+h*.72f,0.f,
-                    spanX/modules/42.f,.2f*scale,3);
+        case 3: { // SPIRE: vertical accents at real topmost contour cells.
+            for(size_t i=0;i<cells.size();i+=contourStride) {
+                auto const& cell=cells[i];
+                if(cell.y < cy || has(cell.gx,cell.gy+1)) continue;
+                float h=std::clamp(height*.18f,18.f,54.f)*scale;
+                push(out,468,cell.x,cell.y+h*.5f,90.f,.24f*scale,h/30.f,2);
+                push(out,236,cell.x,cell.y+h,0.f,.42f*scale,.42f*scale,4);
             }
             break;
         }
-        case 4: { // FRACTURE: crossing diagonals and offset plates.
-            for(int i=0;i<modules;i++) {
-                float x=left+spanX*(i+.5f)/modules;
-                float y=(i%2)?top:bottom;
-                push(out,85,x,y,(i%2)?-35.f:35.f,.58f*scale,.58f*scale,4);
-                push(out,468,x,cy,(i%2)?-24.f:24.f,.22f*scale,spanY/75.f,3);
-                if(i%2==0) push(out,1887,x+12.f*scale,y,0.f,.2f*scale,.2f*scale,5);
+        case 4: { // FRACTURE: alternating diagonal plates at contour corners.
+            for(size_t i=0;i<corners.size();i+=std::max<size_t>(1,corners.size()/18)) {
+                auto p=corners[i];
+                float angle=((i/2)%2)?-35.f:35.f;
+                push(out,85,p.x,p.y,angle,.62f*scale,.38f*scale,4);
+                push(out,1887,p.x+std::cos(angle*.0174533f)*9.f*scale,
+                    p.y+std::sin(angle*.0174533f)*9.f*scale,0.f,.2f*scale,.2f*scale,5);
             }
             break;
         }
-        default: { // HALO ARRAY: nested orbital stations.
-            for(int i=0;i<modules+2;i++) {
-                float t=(i+.5f)/(modules+2.f), x=left+spanX*t;
-                float y=cy+std::sin(t*6.28318f)*spanY*.24f;
-                float s=(i%3==0?.58f:.36f)*scale;
-                push(out,236,x,y,0.f,s,s,4);
-                push(out,1888,x-10.f*scale,y+13.f*scale,0.f,.2f*scale,.2f*scale,5);
-                push(out,468,x, y+(i%2?1.f:-1.f)*pad*.45f,0.f,.32f*scale,.18f*scale,3);
+        default: { // HALO ARRAY: small orbit clusters around contour anchors.
+            for(size_t i=0;i<corners.size();i+=std::max<size_t>(1,corners.size()/14)) {
+                auto p=corners[i];
+                float radius=8.f*scale;
+                for(int n=0;n<3;n++) {
+                    float a=(i*.47f+n*2.0944f);
+                    push(out,1888,p.x+std::cos(a)*radius,p.y+std::sin(a)*radius,
+                        0.f,.24f*scale,.24f*scale,5);
+                }
+                push(out,236,p.x,p.y,0.f,.38f*scale,.38f*scale,4);
             }
             break;
         }

@@ -499,7 +499,7 @@ class $modify(JideEditorUI, EditorUI) {
 
         // Responsive studio canvas: centered, with distinct navigation,
         // style selection, live preview, settings and action areas.
-        constexpr float W=420.f, H=390.f;
+        constexpr float W=460.f, H=420.f;
         auto panel=CCLayerColor::create({7,12,22,252},W,H);
         panel->setContentSize({W,H});
         float uiScale = std::min({1.f, (win.width-18.f)/W, (win.height-18.f)/H});
@@ -517,27 +517,32 @@ class $modify(JideEditorUI, EditorUI) {
         header->setPosition({0,3.f}); panel->addChild(header);
         auto headerLine=CCLayerColor::create({25,61,72,255},W,1.f);
         headerLine->setPosition({0,H-58.f}); panel->addChild(headerLine);
-        addText(panel,"JIDE",20,H-29.f,.62f,{238,250,249});
-        addText(panel,"DECORATION STUDIO",91,H-27.f,.30f,{105,224,205});
-        addText(panel,"1  SELECT   /   2  PREVIEW   /   3  APPLY",20,H-48.f,.22f,{135,157,174});
+        addText(panel,"JIDE",20,H-29.f,.68f,{242,250,255});
+        addText(panel,"DECORATION WORKSPACE",94,H-27.f,.29f,{105,224,205});
+        addText(panel,"BUILD A STYLE  /  PREVIEW IT  /  KEEP OR DISCARD",20,H-48.f,.205f,{135,157,174});
 
         // Style browser card
-        auto styleCard=CCLayerColor::create({13,24,37,255},W-32.f,91.f);
-        styleCard->setPosition({16,225}); panel->addChild(styleCard);
-        auto styleAccent=CCLayerColor::create({55,213,193,255},3.f,65.f);
-        styleAccent->setPosition({16,238}); panel->addChild(styleAccent);
+        auto rail=CCLayerColor::create({10,19,30,255},94.f,316.f);
+        rail->setPosition({12,72}); panel->addChild(rail);
+        auto railLine=CCLayerColor::create({35,76,86,255},1.f,284.f);
+        railLine->setPosition({106,88}); panel->addChild(railLine);
+        addText(panel,"WORKSPACE",22,365,.20f,{104,224,205});
+        auto styleCard=CCLayerColor::create({15,28,42,255},326.f,92.f);
+        styleCard->setPosition({120,292}); panel->addChild(styleCard);
+        auto styleAccent=CCLayerColor::create({55,213,193,255},3.f,66.f);
+        styleAccent->setPosition({120,305}); panel->addChild(styleAccent);
         m_fields->styleName=label(STYLES[g_style].name,.72f,{245,250,255});
-        if(m_fields->styleName){m_fields->styleName->setAnchorPoint({0,.5f});m_fields->styleName->setPosition({31,291});panel->addChild(m_fields->styleName);}
+        if(m_fields->styleName){m_fields->styleName->setAnchorPoint({0,.5f});m_fields->styleName->setPosition({136,342});panel->addChild(m_fields->styleName);}
         m_fields->family=label(STYLES[g_style].family,.25f,{105,224,205});
-        if(m_fields->family){m_fields->family->setAnchorPoint({0,.5f});m_fields->family->setPosition({31,269});panel->addChild(m_fields->family);}
+        if(m_fields->family){m_fields->family->setAnchorPoint({0,.5f});m_fields->family->setPosition({136,321});panel->addChild(m_fields->family);}
         m_fields->description=label(STYLES[g_style].description,.235f,{183,198,211});
-        if(m_fields->description){m_fields->description->setAnchorPoint({0,.5f});m_fields->description->setPosition({31,247});panel->addChild(m_fields->description);}
+        if(m_fields->description){m_fields->description->setAnchorPoint({0,.5f});m_fields->description->setPosition({136,301});panel->addChild(m_fields->description);}
 
-        auto previewTitle=label("STYLE PREVIEW",.22f,{105,224,205});
-        if(previewTitle){previewTitle->setAnchorPoint({0,.5f});previewTitle->setPosition({20,207});panel->addChild(previewTitle);}
+        auto previewTitle=label("STYLE SAMPLE",.20f,{105,224,205});
+        if(previewTitle){previewTitle->setAnchorPoint({0,.5f});previewTitle->setPosition({130,276});panel->addChild(previewTitle);}
         auto preview=CCDrawNode::create();
-        preview->setContentSize({380.f,66.f});
-        preview->setPosition({20,132});
+        preview->setContentSize({316.f,70.f});
+        preview->setPosition({126,196});
         panel->addChild(preview);
         m_fields->preview=preview;
         refresh();
@@ -545,20 +550,20 @@ class $modify(JideEditorUI, EditorUI) {
         auto menu=CCMenu::create();
         auto prev=CCMenuItemSpriteExtra::create(label("<",.72f,{210,235,239}),this,menu_selector(JideEditorUI::onPrev));
         auto next=CCMenuItemSpriteExtra::create(label(">",.72f,{210,235,239}),this,menu_selector(JideEditorUI::onNext));
-        prev->setPosition({W-58.f,291.f});
-        next->setPosition({W-28.f,291.f});
+        prev->setPosition({407.f,350.f});
+        next->setPosition({436.f,350.f});
         auto previewButton=CCMenuItemSpriteExtra::create(
-            ButtonSprite::create("PREVIEW DECOR",154,0,.58f,true,"goldFont.fnt","GJ_button_01.png",26.f),
+            ButtonSprite::create("GENERATE PREVIEW",170,0,.54f,true,"goldFont.fnt","GJ_button_01.png",26.f),
             this,menu_selector(JideEditorUI::onPreview));
         auto cancelButton=CCMenuItemSpriteExtra::create(
-            ButtonSprite::create("CANCEL",112,0,.56f,true,"goldFont.fnt","GJ_button_06.png",26.f),
+            ButtonSprite::create("DISCARD",112,0,.52f,true,"goldFont.fnt","GJ_button_06.png",26.f),
             this,menu_selector(JideEditorUI::onCancelPreview));
         auto confirmButton=CCMenuItemSpriteExtra::create(
-            ButtonSprite::create("APPLY",112,0,.56f,true,"goldFont.fnt","GJ_button_01.png",26.f),
+            ButtonSprite::create("APPLY DECOR",126,0,.52f,true,"goldFont.fnt","GJ_button_01.png",26.f),
             this,menu_selector(JideEditorUI::onConfirmPreview));
-        previewButton->setPosition({W*.5f,22.f});
-        cancelButton->setPosition({W*.5f-72.f,22.f});
-        confirmButton->setPosition({W*.5f+72.f,22.f});
+        previewButton->setPosition({W*.5f+44.f,28.f});
+        cancelButton->setPosition({W*.5f-72.f,28.f});
+        confirmButton->setPosition({W*.5f+72.f,28.f});
         menu->addChild(prev); menu->addChild(next);
         menu->addChild(previewButton); menu->addChild(cancelButton); menu->addChild(confirmButton);
         menu->setContentSize({W,H}); menu->setAnchorPoint({0.f,0.f}); menu->setPosition({0.f,0.f});
@@ -574,40 +579,44 @@ class $modify(JideEditorUI, EditorUI) {
         auto decorOptions=CCMenu::create();
         auto cameraOptions=CCMenu::create();
         auto effectsOptions=CCMenu::create();
-        auto decorTitle=label("DECORATION OPTIONS",.22f,{135,162,181});
-        if(decorTitle){decorTitle->setPosition({W*.5f,80.f});decorOptions->addChild(decorTitle);}
+        auto decorTitle=label("DECOR SETTINGS",.20f,{135,162,181});
+        if(decorTitle){decorTitle->setAnchorPoint({0,.5f});decorTitle->setPosition({130,177});decorOptions->addChild(decorTitle);}
         auto ambienceButton=CCMenuItemSpriteExtra::create(
-            ButtonSprite::create(g_ambience?"AMBIENCE  ON":"AMBIENCE  OFF",142,0,.52f,true,"goldFont.fnt",g_ambience?"GJ_button_01.png":"GJ_button_05.png",24.f),
+            ButtonSprite::create(g_ambience?"AMBIENCE  ON":"AMBIENCE  OFF",132,0,.47f,true,"goldFont.fnt",g_ambience?"GJ_button_01.png":"GJ_button_05.png",24.f),
             this,menu_selector(JideEditorUI::onToggleAmbience));
         auto paletteButton=CCMenuItemSpriteExtra::create(
-            ButtonSprite::create("COLORS",104,0,.48f,true,"goldFont.fnt","GJ_button_01.png",22.f),
+            ButtonSprite::create("COLOR PALETTE",132,0,.47f,true,"goldFont.fnt","GJ_button_01.png",22.f),
             this,menu_selector(JideEditorUI::onNextPalette));
         auto detailButton=CCMenuItemSpriteExtra::create(
-            ButtonSprite::create("DENSITY",86,0,.42f,true,"goldFont.fnt","GJ_button_01.png",20.f),
+            ButtonSprite::create("DENSITY: MED",112,0,.44f,true,"goldFont.fnt","GJ_button_01.png",20.f),
             this,menu_selector(JideEditorUI::onDetailLevel));
         auto blueprintButton=CCMenuItemSpriteExtra::create(
-            ButtonSprite::create("FORM",86,0,.42f,true,"goldFont.fnt","GJ_button_01.png",20.f),
+            ButtonSprite::create("FORM: FRAME",112,0,.44f,true,"goldFont.fnt","GJ_button_01.png",20.f),
             this,menu_selector(JideEditorUI::onNextBlueprint));
-        ambienceButton->setPosition({W*.5f-150.f,52.f});
-        paletteButton->setPosition({W*.5f-50.f,52.f});
-        detailButton->setPosition({W*.5f+50.f,52.f});
-        blueprintButton->setPosition({W*.5f+150.f,52.f});
+        ambienceButton->setPosition({W*.5f-92.f,145.f});
+        paletteButton->setPosition({W*.5f+70.f,145.f});
+        detailButton->setPosition({W*.5f-92.f,108.f});
+        blueprintButton->setPosition({W*.5f+70.f,108.f});
         decorOptions->addChild(ambienceButton); decorOptions->addChild(paletteButton);
         decorOptions->addChild(detailButton); decorOptions->addChild(blueprintButton);
 
-        auto cameraTitle=label("CAMERA OPTIONS  (SEPARATE FROM DECOR PREVIEW)",.19f,{135,162,181});
-        if(cameraTitle){cameraTitle->setPosition({W*.5f,80.f});cameraOptions->addChild(cameraTitle);}
+        auto cameraTitle=label("CAMERA SETTINGS",.21f,{135,162,181});
+        auto cameraHint=label("Camera cues are separate from decoration preview.",.19f,{183,198,211});
+        if(cameraTitle){cameraTitle->setAnchorPoint({0,.5f});cameraTitle->setPosition({132,174});cameraOptions->addChild(cameraTitle);}
+        if(cameraHint){cameraHint->setAnchorPoint({0,.5f});cameraHint->setPosition({132,151});cameraOptions->addChild(cameraHint);}
         auto cameraButton=CCMenuItemSpriteExtra::create(
             ButtonSprite::create(g_cameraEnabled?"CAMERA CUES  ON":"CAMERA CUES  OFF",190,0,.54f,true,"goldFont.fnt",g_cameraEnabled?"GJ_button_01.png":"GJ_button_05.png",24.f),
             this,menu_selector(JideEditorUI::onToggleCamera));
-        cameraButton->setPosition({W*.5f,52.f}); cameraOptions->addChild(cameraButton);
+        cameraButton->setPosition({W*.5f+42.f,112.f}); cameraOptions->addChild(cameraButton);
 
-        auto effectsTitle=label("SCENE EFFECTS  (SEPARATE FROM DECOR PREVIEW)",.19f,{135,162,181});
-        if(effectsTitle){effectsTitle->setPosition({W*.5f,116.f});effectsOptions->addChild(effectsTitle);}
+        auto effectsTitle=label("SCENE EFFECTS",.21f,{135,162,181});
+        auto effectsHint=label("Water theme toggle. Full-screen post FX are not included.",.18f,{183,198,211});
+        if(effectsTitle){effectsTitle->setAnchorPoint({0,.5f});effectsTitle->setPosition({132,174});effectsOptions->addChild(effectsTitle);}
+        if(effectsHint){effectsHint->setAnchorPoint({0,.5f});effectsHint->setPosition({132,151});effectsOptions->addChild(effectsHint);}
         auto waterButton=CCMenuItemSpriteExtra::create(
-            ButtonSprite::create(g_waterEnabled?"WATER FX  ON":"WATER FX  OFF",190,0,.54f,true,"goldFont.fnt",g_waterEnabled?"GJ_button_01.png":"GJ_button_05.png",24.f),
+            ButtonSprite::create(g_waterEnabled?"WATER THEME  ON":"WATER THEME  OFF",178,0,.50f,true,"goldFont.fnt",g_waterEnabled?"GJ_button_01.png":"GJ_button_05.png",24.f),
             this,menu_selector(JideEditorUI::onToggleWater));
-        waterButton->setPosition({W*.5f,78.f}); effectsOptions->addChild(waterButton);
+        waterButton->setPosition({W*.5f+42.f,112.f}); effectsOptions->addChild(waterButton);
 
         for(auto options:{decorOptions,cameraOptions,effectsOptions}){
             options->setContentSize({W,H}); options->setAnchorPoint({0.f,0.f});
@@ -620,12 +629,13 @@ class $modify(JideEditorUI, EditorUI) {
         auto tabs=CCMenu::create();
         const char* tabNames[]={"DECOR","CAMERA","EFFECTS"};
         SEL_MenuHandler tabCallbacks[]={menu_selector(JideEditorUI::onTabDecor),menu_selector(JideEditorUI::onTabCamera),menu_selector(JideEditorUI::onTabEffects)};
-        float tabX[]={W*.5f-126.f,W*.5f,W*.5f+126.f};
+        float tabX[]={59.f,59.f,59.f};
+        float tabY[]={300.f,246.f,192.f};
         for(int i=0;i<3;i++){
             auto tab=CCMenuItemSpriteExtra::create(
-                ButtonSprite::create(tabNames[i],112,0,.52f,true,"goldFont.fnt",i==0?"GJ_button_01.png":"GJ_button_05.png",24.f),
+                ButtonSprite::create(tabNames[i],78,0,.43f,true,"goldFont.fnt",i==0?"GJ_button_01.png":"GJ_button_05.png",24.f),
                 this,tabCallbacks[i]);
-            tab->setPosition({tabX[i],110.f}); tabs->addChild(tab);
+            tab->setPosition({tabX[i],tabY[i]}); tabs->addChild(tab);
         }
         tabs->setContentSize({W,H}); tabs->setAnchorPoint({0.f,0.f}); tabs->setPosition({0.f,0.f});
         panel->addChild(tabs,22);
@@ -634,6 +644,16 @@ class $modify(JideEditorUI, EditorUI) {
         m_fields->cameraOptions->setVisible(false);
         m_fields->effectsOptions->setVisible(false);
         m_fields->activeTab=0;
+
+        auto footer=CCLayerColor::create({11,20,31,255},W,60.f);
+        footer->setPosition({0,0}); panel->addChild(footer,25);
+        auto footerLine=CCLayerColor::create({31,69,80,255},W,1.f);
+        footerLine->setPosition({0,59}); panel->addChild(footerLine,26);
+        addText(panel,"PREVIEW IS TEMPORARY UNTIL APPLY",16,75,.18f,{130,157,173});
+        auto closeMenu=CCMenu::create();
+        auto close=CCMenuItemSpriteExtra::create(ButtonSprite::create("CLOSE",72,0,.40f,true,"goldFont.fnt","GJ_button_05.png",20.f),this,menu_selector(JideEditorUI::onToggle));
+        close->setPosition({W-49.f,H-29.f}); closeMenu->addChild(close);
+        closeMenu->setContentSize({W,H}); closeMenu->setPosition({0,0}); panel->addChild(closeMenu,31);
 
         panel->setVisible(false); menu->setVisible(false);
         return true;

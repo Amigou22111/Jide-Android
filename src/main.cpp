@@ -810,9 +810,9 @@ class $modify(JideEditorUI, EditorUI) {
 
     void onDetailLevel(CCObject* sender) {
         g_detailLevel=(g_detailLevel+1)%3;
-        static char const* names[]={"DETAIL  LOW","DETAIL  MED","DETAIL  HIGH"};
+        static char const* names[]={"DENSITY: LOW","DENSITY: MED","DENSITY: HIGH"};
         if(auto item=typeinfo_cast<CCMenuItemSpriteExtra*>(sender))
-            item->setNormalImage(ButtonSprite::create(names[g_detailLevel],104,0,.48f,true,"goldFont.fnt","GJ_button_01.png",22.f));
+            item->setNormalImage(ButtonSprite::create(names[g_detailLevel],112,0,.44f,true,"goldFont.fnt","GJ_button_01.png",20.f));
         if(m_fields->previewObjects && m_fields->previewObjects->count()) onCancelPreview(nullptr);
     }
 
@@ -820,7 +820,7 @@ class $modify(JideEditorUI, EditorUI) {
         g_blueprint=(g_blueprint+1)%BLUEPRINT_COUNT;
         if(auto item=typeinfo_cast<CCMenuItemSpriteExtra*>(sender))
             item->setNormalImage(ButtonSprite::create(
-                fmt::format("FORM {}",g_blueprint+1).c_str(),86,0,.42f,true,
+                fmt::format("FORM: {}",BLUEPRINTS[g_blueprint].name).c_str(),112,0,.44f,true,
                 "goldFont.fnt","GJ_button_01.png",20.f));
         Notification::create(fmt::format("{} — {}",BLUEPRINTS[g_blueprint].name,
             BLUEPRINTS[g_blueprint].hint),NotificationIcon::Info)->show();
@@ -829,9 +829,9 @@ class $modify(JideEditorUI, EditorUI) {
 
     void onNextPalette(CCObject* sender) {
         g_palette = (g_palette + 1) % 4;
-        static char const* names[] = {"PALETTE  1","PALETTE  2","PALETTE  3","PALETTE  4"};
+        static char const* names[] = {"COLORS: BLUE","COLORS: AQUA","COLORS: EMBER","COLORS: STEEL"};
         if (auto item = typeinfo_cast<CCMenuItemSpriteExtra*>(sender)) {
-            item->setNormalImage(ButtonSprite::create(names[g_palette],142,0,.52f,true,"goldFont.fnt","GJ_button_01.png",24.f));
+            item->setNormalImage(ButtonSprite::create(names[g_palette],132,0,.47f,true,"goldFont.fnt","GJ_button_01.png",22.f));
         }
         if (m_fields->previewObjects && m_fields->previewObjects->count()) onCancelPreview(nullptr);
     }

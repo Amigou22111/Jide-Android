@@ -317,6 +317,16 @@ void DecoUI::onDecorate(CCObject*) {
     DecoManager::applyToSelection(ed, m_styleIndex, m_colorIndex, m_intensity);
 }
 
+void DecoUI::onAmbience(CCObject*) {
+    m_ambienceOn = !m_ambienceOn;
+    Mod::get()->setSavedValue<bool>("ambience", m_ambienceOn);
+    refreshEffectButtons();
+}
+void DecoUI::onSync(CCObject*) {
+    m_syncOn = !m_syncOn;
+    Mod::get()->setSavedValue<bool>("sync", m_syncOn);
+    refreshEffectButtons();
+}
 void DecoUI::onIntensity(CCObject*) {
     if (m_intensity == 1.0f) m_intensity = 0.75f;
     else if (m_intensity == 0.75f) m_intensity = 0.5f;

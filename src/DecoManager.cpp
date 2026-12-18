@@ -8,7 +8,7 @@
 
 using namespace geode::prelude;
 
-static const Color3B kPalette[10] = {
+static const ccColor3B kPalette[10] = {
     {255,255,255}, {255,80,80}, {80,255,80}, {80,160,255}, {255,220,80},
     {255,80,255}, {80,255,220}, {255,140,60}, {160,80,255}, {120,255,120}
 };

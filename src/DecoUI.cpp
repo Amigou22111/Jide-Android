@@ -6,7 +6,7 @@
 
 using namespace geode::prelude;
 
-static const Color3B kPaletteUI[10] = {
+static const ccColor3B kPaletteUI[10] = {
     {255,255,255}, {255,80,80}, {80,255,80}, {80,160,255}, {255,220,80},
     {255,80,255}, {80,255,220}, {255,140,60}, {160,80,255}, {120,255,120}
 };
@@ -253,14 +253,15 @@ void DecoUI::buildBottom() {
 }
 
 void DecoUI::updateBottom() {
-    if (m_nameLabel) m_nameLabel->setString(m_styles[m_styleIndex].name);
+    if (m_nameLabel) m_nameLabel->setString(m_styles[m_styleIndex].name.c_str());
     if (m_countLabel) {
         std::string s = std::to_string(m_styleIndex + 1) + " / " + std::to_string(m_styles.size());
-        m_countLabel->setString(s);
+        m_countLabel->setString(s.c_str());
     }
     if (m_intensityLabel) {
         int p = (int)(m_intensity * 100.f + 0.5f);
-        m_intensityLabel->setString(std::to_string(p) + "%");
+        std::string intensityText = std::to_string(p) + "%";
+        m_intensityLabel->setString(intensityText.c_str());
     }
 }
 

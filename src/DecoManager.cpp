@@ -20,17 +20,16 @@ std::vector<DecoStyle> DecoManager::getBuiltinStyles() {
         std::vector<int> source;
         std::vector<int> deco;
         CCPoint offset;
-        float minScale, maxScale;
     };
     const std::vector<Def> defs = {
-        {"Neon", {1,2,3}, {8,88,132}, {0,15}, 0.8f, 1.2f},
-        {"Classic", {1,2,3}, {48,50,227}, {0,20}, 0.9f, 1.1f},
-        {"Minimal", {1,2,3}, {39,103,158}, {0,10}, 1.0f, 1.0f},
-        {"Nightmare", {1,2,3,1893,1894}, {177,178,88,154}, {0,15}, 0.7f, 1.0f},
-        {"Candy", {1,2,3}, {50,51,52,132,133}, {0,18}, 0.8f, 1.1f},
-        {"Voltage", {1,2,3}, {157,158,159,183,184}, {0,12}, 0.9f, 1.2f},
-        {"Frost", {1,2,3,4,5,6,7,83,502}, {48,49,129,130,131,227,228}, {0,16}, 0.85f, 1.15f},
-        {"Fortress", {1,2,3,1895,1896,1897,1898}, {180,181,182,185,186,187,188,191,192,198,199}, {0,14}, 0.8f, 1.1f}
+        {"Nightmare", {1,2,3}, {8,39,154}, {0,15}},
+        {"Neon", {1,2,3}, {1050,1051,1058}, {0,10}},
+        {"Candy", {1,2,3}, {50,51,52}, {0,18}},
+        {"Voltage", {1,2,3}, {1021,1022,1330}, {0,12}},
+        {"Frost", {1,2,3}, {18,19,20}, {0,14}},
+        {"Fortress", {1,2,3}, {1140,1142,1143}, {0,16}},
+        {"Skyline", {1,2,3}, {129,130,131}, {0,20}},
+        {"Moonlit", {1,2,3}, {1058,1059,1060}, {0,12}}
     };
     for (auto const& d : defs) {
         DecoStyle s;
@@ -39,10 +38,10 @@ std::vector<DecoStyle> DecoManager::getBuiltinStyles() {
         r.sourceIDs = d.source;
         r.decoIDs = d.deco;
         r.offset = d.offset;
-        r.minScale = d.minScale;
-        r.maxScale = d.maxScale;
-        r.minRotation = -15.f;
-        r.maxRotation = 15.f;
+        r.minScale = 0.9f;
+        r.maxScale = 1.1f;
+        r.minRotation = -10.f;
+        r.maxRotation = 10.f;
         s.rules.push_back(std::move(r));
         out.push_back(std::move(s));
     }
@@ -50,34 +49,9 @@ std::vector<DecoStyle> DecoManager::getBuiltinStyles() {
 }
 
 std::vector<DecoStyle> DecoManager::loadStyles() {
-    std::vector<DecoStyle> styles;
-    auto dir = Mod::get()->getResourcesDir() / "styles";
-    if (asp::fs::exists(dir)) {
-        auto it = asp::fs::iterDir(dir);
-        if (it) {
-            for (auto res : it.unwrap()) {
-                if (!res) continue;
-                auto& entry = res.unwrap();
-                if (!entry.isFile()) continue;
-                auto path = entry.path;
-                if (path.extension() != ".json") continue;
-                auto content = geode::utils::file::readString(path);
-                if (!content) continue;
-                auto st = DecoStyle::parse(content.unwrap());
-                if (st && !st->name.empty()) styles.push_back(std::move(*st));
-            }
-        }
-    }
-    if (styles.size() < 8) {
-        auto built = getBuiltinStyles();
-        for (auto& b : built) {
-            bool exists = false;
-            for (auto& s : styles) if (s.name == b.name) { exists = true; break; }
-            if (!exists) styles.push_back(std::move(b));
-            if (styles.size() >= 8) break;
-        }
-    }
-    return styles;
+    // The built-in set is authoritative: this prevents old JSON presets from
+    // reintroducing object IDs that are not in the verified GD 2.2 allowlist.
+    return getBuiltinStyles();
 }
 
 CCSprite* DecoManager::getDecoSprite(int decoID) {
@@ -127,7 +101,7 @@ void DecoManager::renderPreview(PreviewLayer* layer, int styleIndex, int colorIn
         if (!obj) continue;
         for (auto& rule : style.rules) {
             if (std::find(rule.sourceIDs.begin(), rule.sourceIDs.end(), obj->m_objectID) == rule.sourceIDs.end()) continue;
-            int cnt = std::min(3, decoCountFor(rule.decoIDs, intensity));
+            int cnt = decoCountFor(rule.decoIDs, intensity);
             for (int k = 0; k < cnt; ++k) {
                 int decoID = rule.decoIDs[k];
                 auto* spr = getDecoSprite(decoID);

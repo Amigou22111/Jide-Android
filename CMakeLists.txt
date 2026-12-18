@@ -19,7 +19,6 @@ set(SOURCES
     src/PreviewLayer.cpp
     src/DecoManager.cpp
     src/EditorHook.cpp
-    src/MainMenuHook.cpp
 )
 
 add_library(${PROJECT_NAME} SHARED ${SOURCES})

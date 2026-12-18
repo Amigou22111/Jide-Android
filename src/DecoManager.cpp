@@ -5,98 +5,136 @@
 #include <asp/fs.hpp>
 #include <algorithm>
 #include <cmath>
-#include <iterator>
 
-namespace {
-constexpr ccColor3B kPalette[] = {
-    {255, 255, 255}, {255, 80, 80}, {255, 155, 55},
-    {255, 220, 65}, {120, 230, 90}, {65, 210, 220},
-    {75, 135, 255}, {160, 95, 255}, {245, 100, 205}, {90, 235, 180}
+using namespace geode::prelude;
+
+static const Color3B kPalette[10] = {
+    {255,255,255}, {255,80,80}, {80,255,80}, {80,160,255}, {255,220,80},
+    {255,80,255}, {80,255,220}, {255,140,60}, {160,80,255}, {120,255,120}
 };
-int decoCount(DecoRule const& rule, float intensity) {
-    if (intensity <= 0.f || rule.decoIDs.empty()) return 0;
-    return std::clamp(static_cast<int>(std::ceil(rule.decoIDs.size() * intensity)), 1, static_cast<int>(rule.decoIDs.size()));
-}
-}
 
-ccColor3B DecoManager::colorForIndex(int colorIndex) {
-    if (colorIndex <= 0 || colorIndex >= static_cast<int>(std::size(kPalette))) return kPalette[0];
-    return kPalette[colorIndex];
+std::vector<DecoStyle> DecoManager::getBuiltinStyles() {
+    std::vector<DecoStyle> out;
+    struct Def { const char* name; std::vector<int> deco; };
+    std::vector<Def> defs = {
+        {"Nightmare", {211,212,213,1155,1156}},
+        {"Neon",      {1330,1331,1332,503,504}},
+        {"Candy",     {505,1814,1815,211,212}},
+        {"Voltage",   {213,1155,1156,1330,1331}},
+        {"Frost",     {1332,503,504,505,1814}},
+        {"Fortress",  {1815,211,212,213,1155}},
+        {"Skyline",   {1156,1330,1331,1332,503}},
+        {"Moonlit",   {504,505,1814,1815,211}}
+    };
+    for (auto& d : defs) {
+        DecoStyle s;
+        s.name = d.name;
+        DecoRule r;
+        r.sourceIDs = {1,2,3,4,5,6,7,8,9,10};
+        r.decoIDs = d.deco;
+        r.offset = CCPoint(0, 15);
+        r.minScale = 0.8f;
+        r.maxScale = 1.2f;
+        r.minRotation = -15.f;
+        r.maxRotation = 15.f;
+        s.rules.push_back(std::move(r));
+        out.push_back(std::move(s));
+    }
+    return out;
 }
 
 std::vector<DecoStyle> DecoManager::loadStyles() {
     std::vector<DecoStyle> styles;
     auto dir = Mod::get()->getResourcesDir() / "styles";
-    if (!asp::fs::exists(dir)) return styles;
-    auto iterator = asp::fs::iterDir(dir);
-    if (!iterator) return styles;
-    for (auto result : iterator.unwrap()) {
-        if (!result) continue;
-        auto& entry = result.unwrap();
-        if (!entry.isFile()) continue;
-        auto path = entry.path;
-        if (path.extension() != ".json") continue;
-        auto content = geode::utils::file::readString(path);
-        if (!content) {
-            log::warn("Unable to read deco style {}", path.string());
-            continue;
+    if (asp::fs::exists(dir)) {
+        auto it = asp::fs::iterDir(dir);
+        if (it) {
+            for (auto res : it.unwrap()) {
+                if (!res) continue;
+                auto& entry = res.unwrap();
+                if (!entry.isFile()) continue;
+                auto path = entry.path;
+                if (path.extension() != ".json") continue;
+                auto content = geode::utils::file::readString(path);
+                if (!content) continue;
+                auto st = DecoStyle::parse(content.unwrap());
+                if (st && !st->name.empty()) styles.push_back(std::move(*st));
+            }
         }
-        auto style = DecoStyle::parse(content.unwrap());
-        if (style) styles.push_back(std::move(*style));
     }
-    std::sort(styles.begin(), styles.end(), [](auto const& a, auto const& b) { return a.name < b.name; });
+    if (styles.size() < 8) {
+        auto built = getBuiltinStyles();
+        for (auto& b : built) {
+            bool exists = false;
+            for (auto& s : styles) if (s.name == b.name) { exists = true; break; }
+            if (!exists) styles.push_back(std::move(b));
+            if (styles.size() >= 8) break;
+        }
+    }
     return styles;
 }
 
-void DecoManager::renderOne(CCNode* parent, int decoID, CCPoint pos, float scale, float rot, bool preview) {
-    if (!parent) return;
-    if (preview) {
-        auto* object = GameObject::createWithKey(decoID);
-        if (!object) return;
-        auto* texture = object->getTexture();
-        if (texture) {
-            auto* spr = CCSprite::createWithTexture(texture);
-            if (spr) {
-                spr->setPosition(pos);
-                spr->setScale(scale);
-                spr->setRotation(rot);
-                parent->addChild(spr);
-            }
+CCSprite* DecoManager::getDecoSprite(int decoID) {
+    if (auto* toolbox = ObjectToolbox::sharedState()) {
+        auto const* name = toolbox->intKeyToFrame(decoID);
+        if (name && *name) {
+            if (auto* sprite = CCSprite::createWithSpriteFrameName(name)) return sprite;
         }
-        object->release();
-    } else {
-        auto* ed = LevelEditorLayer::get();
-        if (ed) ed->createObject(decoID, pos, false);
     }
+    if (auto* obj = GameObject::createWithKey(decoID)) {
+        auto* tex = obj->getTexture();
+        if (tex) {
+            auto* spr = CCSprite::createWithTexture(tex);
+            obj->release();
+            if (spr) return spr;
+        } else {
+            obj->release();
+        }
+    }
+    auto* fallback = CCSprite::createWithSpriteFrameName("square01_001.png");
+    if (fallback) fallback->setColor({200,200,200});
+    return fallback;
+}
+
+static int decoCountFor(const std::vector<int>& ids, float intensity) {
+    if (intensity <= 0.f || ids.empty()) return 0;
+    int n = (int)std::ceil(ids.size() * intensity);
+    if (n < 1) n = 1;
+    if (n > (int)ids.size()) n = (int)ids.size();
+    return n;
 }
 
 void DecoManager::renderPreview(PreviewLayer* layer, int styleIndex, int colorIndex, float intensity) {
+    if (!layer) return;
+    layer->removeAllChildren();
+    if (intensity <= 0.f) return;
     auto* ed = LevelEditorLayer::get();
-    if (!ed || !layer || intensity <= 0.f) return;
+    if (!ed) return;
     auto styles = loadStyles();
-    if (styles.empty() || styleIndex < 0 || static_cast<size_t>(styleIndex) >= styles.size()) return;
-    auto const& style = styles[static_cast<size_t>(styleIndex)];
-    auto* editorUI = EditorUI::get();
-    auto* selected = editorUI ? editorUI->getSelectedObjects() : nullptr;
+    if (styles.empty()) return;
+    int idx = std::clamp(styleIndex, 0, (int)styles.size() - 1);
+    auto& style = styles[idx];
+    auto* ui = EditorUI::get();
+    auto* selected = ui ? ui->getSelectedObjects() : nullptr;
     if (!selected) return;
+    bool fixed = Mod::get()->getSavedValue<bool>("fixed-mode");
     for (unsigned i = 0; i < selected->count(); ++i) {
-        auto* obj = static_cast<GameObject*>(selected->objectAtIndex(i));
+        auto* obj = typeinfo_cast<GameObject*>(selected->objectAtIndex(i));
         if (!obj) continue;
-        for (auto const& rule : style.rules) {
+        for (auto& rule : style.rules) {
             if (std::find(rule.sourceIDs.begin(), rule.sourceIDs.end(), obj->m_objectID) == rule.sourceIDs.end()) continue;
-            int count = decoCount(rule, intensity);
-            for (int n = 0; n < count; ++n) {
-                int decoID = rule.decoIDs[static_cast<size_t>(n)];
-                auto pos = obj->getPosition() + rule.offset;
-                bool fixed = Mod::get()->getSavedValue<bool>("fixed-mode");
-                float scale = fixed ? 1.f : geode::utils::random::generate<float>(rule.minScale, rule.maxScale);
-                float rot = fixed ? 0.f : geode::utils::random::generate<float>(rule.minRotation, rule.maxRotation);
-                auto childCountBefore = layer->getChildrenCount();
-                renderOne(layer, decoID, pos, scale, rot, true);
-                if (colorIndex > 0 && layer->getChildrenCount() > childCountBefore) {
-                    auto* sprite = static_cast<CCSprite*>(layer->getChildren()->lastObject());
-                    if (sprite) sprite->setColor(colorForIndex(colorIndex));
-                }
+            int cnt = decoCountFor(rule.decoIDs, intensity);
+            for (int k = 0; k < cnt; ++k) {
+                int decoID = rule.decoIDs[k];
+                auto* spr = getDecoSprite(decoID);
+                if (!spr) continue;
+                float sc = fixed ? 1.0f : geode::utils::random::generate<float>(rule.minScale, rule.maxScale);
+                float rt = fixed ? 0.0f : geode::utils::random::generate<float>(rule.minRotation, rule.maxRotation);
+                spr->setPosition(obj->getPosition() + rule.offset);
+                spr->setScale(sc);
+                spr->setRotation(rt);
+                if (colorIndex > 0 && colorIndex < 10) spr->setColor(kPalette[colorIndex]);
+                layer->addChild(spr);
             }
         }
     }
@@ -104,28 +142,35 @@ void DecoManager::renderPreview(PreviewLayer* layer, int styleIndex, int colorIn
 
 void DecoManager::applyToSelection(LevelEditorLayer* ed, int styleIndex, int colorIndex, float intensity) {
     if (!ed || intensity <= 0.f) return;
-    auto* editorUI = EditorUI::get();
-    auto* selected = editorUI ? editorUI->getSelectedObjects() : nullptr;
-    if (!selected || selected->count() == 0) return;
+    auto* ui = EditorUI::get();
+    auto* selected = ui ? ui->getSelectedObjects() : nullptr;
+    if (!selected || selected->count() == 0) {
+        Notification::create("Select objects first")->show();
+        return;
+    }
     auto styles = loadStyles();
-    if (styles.empty() || styleIndex < 0 || static_cast<size_t>(styleIndex) >= styles.size()) return;
-    auto const& style = styles[static_cast<size_t>(styleIndex)];
-    if (editorUI) editorUI->createUndoObject(UndoCommand::New, true);
+    if (styles.empty()) return;
+    int idx = std::clamp(styleIndex, 0, (int)styles.size() - 1);
+    auto& style = styles[idx];
+    if (ui) ui->createUndoObject(UndoCommand::New, true);
+    bool fixed = Mod::get()->getSavedValue<bool>("fixed-mode");
     for (unsigned i = 0; i < selected->count(); ++i) {
-        auto* obj = static_cast<GameObject*>(selected->objectAtIndex(i));
+        auto* obj = typeinfo_cast<GameObject*>(selected->objectAtIndex(i));
         if (!obj) continue;
-        for (auto const& rule : style.rules) {
+        for (auto& rule : style.rules) {
             if (std::find(rule.sourceIDs.begin(), rule.sourceIDs.end(), obj->m_objectID) == rule.sourceIDs.end()) continue;
-            int count = decoCount(rule, intensity);
-            for (int n = 0; n < count; ++n) {
-                int decoID = rule.decoIDs[static_cast<size_t>(n)];
-                auto pos = obj->getPosition() + rule.offset;
-                bool fixed = Mod::get()->getSavedValue<bool>("fixed-mode");
-                float scale = fixed ? 1.f : geode::utils::random::generate<float>(rule.minScale, rule.maxScale);
-                float rot = fixed ? 0.f : geode::utils::random::generate<float>(rule.minRotation, rule.maxRotation);
-                auto* created = ed->createObject(decoID, pos, true);
-                if (created && colorIndex > 0) created->setColor(colorForIndex(colorIndex));
-                if (created) { created->setScale(scale); created->setRotation(rot); }
+            int cnt = decoCountFor(rule.decoIDs, intensity);
+            for (int k = 0; k < cnt; ++k) {
+                int decoID = rule.decoIDs[k];
+                float sc = fixed ? 1.0f : geode::utils::random::generate<float>(rule.minScale, rule.maxScale);
+                float rt = fixed ? 0.0f : geode::utils::random::generate<float>(rule.minRotation, rule.maxRotation);
+                CCPoint pos = obj->getPosition() + rule.offset;
+                auto* created = ed->createObject(decoID, pos, false);
+                if (created) {
+                    created->setScale(sc);
+                    created->setRotation(rt);
+                    if (colorIndex > 0 && colorIndex < 10) created->setColor(kPalette[colorIndex]);
+                }
             }
         }
     }

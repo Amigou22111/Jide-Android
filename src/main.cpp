@@ -1,4 +1,5 @@
 #include <Geode/Geode.hpp>
+#include <Geode/ui/Label.hpp>
 #include <Geode/modify/EditorUI.hpp>
 #include <Geode/modify/MenuLayer.hpp>
 #include <Geode/binding/LevelEditorLayer.hpp>
@@ -365,8 +366,8 @@ std::vector<Deco> buildDecoration(CCArray* selected, JideStyle const& st) {
 
     return out;
 }
-CCLabelBMFont* label(char const* text, float scale, ccColor3B color) {
-    auto l = CCLabelBMFont::create(text, "bigFont.fnt");
+Label* label(char const* text, float scale, ccColor3B color) {
+    auto l = Label::create(text, "bigFont.fnt");
     if (l) { l->setScale(scale); l->setColor(color); }
     return l;
 }
@@ -423,9 +424,9 @@ class $modify(JideEditorUI, EditorUI) {
         bool movedToggle = false;
         CCPoint toggleTouchOffset = {0,0};
         CCPoint toggleTouchStart = {0,0};
-        CCLabelBMFont* styleName = nullptr;
-        CCLabelBMFont* family = nullptr;
-        CCLabelBMFont* description = nullptr;
+        Label* styleName = nullptr;
+        Label* family = nullptr;
+        Label* description = nullptr;
         CCDrawNode* preview = nullptr;
     };
 
@@ -1025,11 +1026,11 @@ class $modify(JideHelloLayer, MenuLayer) {
         gem->runAction(CCSequence::create(CCDelayTime::create(.35f),
             CCScaleTo::create(.42f,1.08f),CCScaleTo::create(.28f,1.f),nullptr));
 
-        auto hello=CCLabelBMFont::create("HELLO","bigFont.fnt");
+        auto hello=Label::create("HELLO","bigFont.fnt");
         hello->setPosition({win.width*.5f,win.height*.43f});
         hello->setScale(.72f); hello->setColor({238,255,252});
         helloGroup->addChild(hello);
-        auto brand=CCLabelBMFont::create("J I D E","bigFont.fnt");
+        auto brand=Label::create("J I D E","bigFont.fnt");
         brand->setPosition({win.width*.5f,win.height*.36f});
         brand->setScale(.38f); brand->setColor({105,224,205});
         helloGroup->addChild(brand);
@@ -1039,7 +1040,7 @@ class $modify(JideHelloLayer, MenuLayer) {
         guide->setCascadeOpacityEnabled(true);
         intro->addChild(guide);
         m_fields->guideContent=guide;
-        auto title=CCLabelBMFont::create("QUICK START","bigFont.fnt");
+        auto title=Label::create("QUICK START","bigFont.fnt");
         title->setPosition({win.width*.5f,win.height*.69f});
         title->setScale(.58f); title->setColor({231,250,247}); guide->addChild(title);
         const char* steps[]={
@@ -1049,13 +1050,13 @@ class $modify(JideHelloLayer, MenuLayer) {
             "04  Preview a style, then press APPLY"
         };
         for(int i=0;i<4;i++){
-            auto line=CCLabelBMFont::create(steps[i],"bigFont.fnt");
+            auto line=Label::create(steps[i],"bigFont.fnt");
             line->setAnchorPoint({.5f,.5f});
             line->setPosition({win.width*.5f,win.height*(.58f-i*.085f)});
             line->setScale(.31f); line->setColor({175,207,215});
             guide->addChild(line);
         }
-        auto note=CCLabelBMFont::create("Use UNDO to revert a generated composition","bigFont.fnt");
+        auto note=Label::create("Use UNDO to revert a generated composition","bigFont.fnt");
         note->setPosition({win.width*.5f,win.height*.19f});
         note->setScale(.25f); note->setColor({105,224,205}); guide->addChild(note);
 

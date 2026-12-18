@@ -1,18 +1,82 @@
 {
-  "geode": ">=6.0.0",
+  "geode": "6.0.0",
   "gd": {
-    "android": "2.2091",
-    "win": "2.2091"
+    "win": "2.2091",
+    "android": "2.2091"
   },
-  "id": "jide.decoration",
-  "name": "Jide",
-  "version": "1.0.0",
-  "developer": "Amigou22111",
-  "description": "Jide Decoration Studio with 12 visual styles, 6 structural composition blueprints, palette and density controls, and preview/cancel/apply workflow. No activation required.",
+  "id": "bunchuq1122.auto-dumb-deco",
+  "name": "Auto Dumb Deco",
+  "version": "v1.2.0",
+  "developer": "Bunchuq1122",
+  "description": "Randomly decorates selected objects with configurable placement and a Fixed Mode.",
+  "settings": {
+    "hide_interface": {
+      "type": "bool",
+      "name": "hide interface",
+      "description": "disable the mod",
+      "default": false
+    },
+    "random_offset": {
+      "type": "bool",
+      "name": "random offset",
+      "description": "Decorates with offset decorations",
+      "default": false
+    },
+    "random_rotation": {
+      "type": "bool",
+      "name": "random rotation",
+      "description": "Decorates with randomly rotated decorations",
+      "default": false
+    },
+    "Layer": {
+      "type": "int",
+      "name": "Layer",
+      "description": "The editor layer of decorations",
+      "default": 1
+    },
+    "true_random": {
+      "type": "bool",
+      "name": "true random",
+      "description": "allow Portals, Pad, and etc",
+      "default": false
+    },
+    "random_color": {
+      "type": "bool",
+      "name": "random color",
+      "description": "Decorates with random colors",
+      "default": false
+    },
+    "random_color_range": {
+      "type": "int",
+      "name": "random color range",
+      "description": "range of randomized color",
+      "default": 1,
+      "enable-if": "random_color",
+      "max": 100,
+      "min": 1
+    },
+    "random_scale": {
+      "type": "bool",
+      "name": "random scale",
+      "description": "Decorates with randomly sized decorations",
+      "default": false
+    },
+    "fixed_mode": {
+      "type": "bool",
+      "name": "Fixed Mode",
+      "description": "Force 0° rotation and 1.0 scale; disable randomized colors.",
+      "default": false
+    }
+  },
   "tags": [
-    "editor",
-    "offline",
-    "utility",
-    "customization"
-  ]
+    "joke",
+    "editor"
+  ],
+  "links": {
+    "community": "https://github.com/bunchuq1122/Auto-Dumb-Deco",
+    "source": "https://github.com/bunchuq1122/Auto-Dumb-Deco"
+  },
+  "dependencies": {
+    "geode.node-ids": ">=1.22.0"
+  }
 }

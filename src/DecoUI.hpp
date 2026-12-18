@@ -14,7 +14,7 @@ public:
     void onColor(CCObject*);
     void onPreview(CCObject*);
     void onDecorate(CCObject*);
-    void onIntensity(CCObject*);
+    void onIntensity(CCObject*);\n    void onAmbience(CCObject*);\n    void onSync(CCObject*);\n    void refreshEffectButtons();\n    bool m_ambienceOn = true;\n    bool m_syncOn = true;
 private:
     CCNode* m_container = nullptr;
     CCMenu* m_gridMenu = nullptr;

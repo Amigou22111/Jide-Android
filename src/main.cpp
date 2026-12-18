@@ -132,7 +132,6 @@ class $modify(decorator, LevelEditorLayer) {
 			if (!newObj) continue;
             newObj->m_editorLayer = Mod::get()->getSettingValue<int>("Layer");
             
-            const bool fixedMode = Mod::get()->getSettingValue<bool>("fixed-mode");
             const auto randomColorRange = Mod::get()->getSettingValue<int>("random_color_range");
             if (fixedMode) {
                 newObj->setRotation(0.f);

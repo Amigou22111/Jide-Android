@@ -202,7 +202,7 @@ void DecoUI::updateBottomPanel() {
     if (decorate) { decorate->setPosition({790,73}); decorate->setColor({120,230,60}); colors->addChild(decorate); }
     std::string intensityText = std::to_string(static_cast<int>(std::round(m_intensity*100.f))) + "%";
     auto* intensity = makePill(intensityText.c_str(), this, menu_selector(DecoUI::onIntensity), {92,44});
-    if (intensity) { intensity->setPosition({910,73}); colors->addChild(intensity); m_intensityLabel = geode::Label::create("100%", "goldFont.fnt"); }
+    if (intensity) { intensity->setPosition({910,73}); colors->addChild(intensity); }
     auto* colours = geode::Label::create("COLOURS", "goldFont.fnt");
     if (colours) { colours->setScale(0.4f); colours->setPosition({250,38}); m_bottom->addChild(colours); }
     auto* structure = geode::Label::create("STRUCTURE", "goldFont.fnt");

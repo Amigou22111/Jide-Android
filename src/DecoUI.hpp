@@ -38,7 +38,6 @@ private:
     CCNode* m_bottom = nullptr;
     CCLabelBMFont* m_styleName = nullptr;
     CCLabelBMFont* m_styleCount = nullptr;
-    CCLabelBMFont* m_intensityLabel = nullptr;
     CCMenu* m_cardMenu = nullptr;
     CCMenu* m_colorMenu = nullptr;
 };

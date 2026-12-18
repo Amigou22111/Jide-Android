@@ -94,7 +94,7 @@ void DecoManager::renderPreview(PreviewLayer* layer, int styleIndex, int colorIn
                 auto childCountBefore = layer->getChildrenCount();
                 renderOne(layer, decoID, pos, scale, rot, true);
                 if (colorIndex > 0 && layer->getChildrenCount() > childCountBefore) {
-                    auto* sprite = static_cast<CCNode*>(layer->getChildren()->lastObject());
+                    auto* sprite = static_cast<CCSprite*>(layer->getChildren()->lastObject());
                     if (sprite) sprite->setColor(colorForIndex(colorIndex));
                 }
             }

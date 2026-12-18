@@ -51,6 +51,7 @@ bool DecoUI::init() {
     auto* closeBtn = closeSprite ? CCMenuItemSpriteExtra::create(
         closeSprite, this, menu_selector(DecoUI::onClose)) : nullptr;
     if (closeBtn) {
+        closeBtn->setScale(0.6f);
         closeBtn->setPosition({30, 570});
         closeMenu->addChild(closeBtn);
     }

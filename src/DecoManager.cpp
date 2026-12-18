@@ -15,26 +15,32 @@ static const ccColor3B kPalette[10] = {
 
 std::vector<DecoStyle> DecoManager::getBuiltinStyles() {
     std::vector<DecoStyle> out;
-    struct Def { const char* name; std::vector<int> deco; };
-    std::vector<Def> defs = {
-        {"Nightmare", {211,212,213,1155,1156}},
-        {"Neon",      {1330,1331,1332,503,504}},
-        {"Candy",     {505,1814,1815,211,212}},
-        {"Voltage",   {213,1155,1156,1330,1331}},
-        {"Frost",     {1332,503,504,505,1814}},
-        {"Fortress",  {1815,211,212,213,1155}},
-        {"Skyline",   {1156,1330,1331,1332,503}},
-        {"Moonlit",   {504,505,1814,1815,211}}
+    struct Def {
+        const char* name;
+        std::vector<int> source;
+        std::vector<int> deco;
+        CCPoint offset;
+        float minScale, maxScale;
     };
-    for (auto& d : defs) {
+    const std::vector<Def> defs = {
+        {"Neon", {1,2,3}, {8,88,132}, {0,15}, 0.8f, 1.2f},
+        {"Classic", {1,2,3}, {48,50,227}, {0,20}, 0.9f, 1.1f},
+        {"Minimal", {1,2,3}, {39,103,158}, {0,10}, 1.0f, 1.0f},
+        {"Nightmare", {1,2,3,1893,1894}, {177,178,88,154}, {0,15}, 0.7f, 1.0f},
+        {"Candy", {1,2,3}, {50,51,52,132,133}, {0,18}, 0.8f, 1.1f},
+        {"Voltage", {1,2,3}, {157,158,159,183,184}, {0,12}, 0.9f, 1.2f},
+        {"Frost", {1,2,3,4,5,6,7,83,502}, {48,49,129,130,131,227,228}, {0,16}, 0.85f, 1.15f},
+        {"Fortress", {1,2,3,1895,1896,1897,1898}, {180,181,182,185,186,187,188,191,192,198,199}, {0,14}, 0.8f, 1.1f}
+    };
+    for (auto const& d : defs) {
         DecoStyle s;
         s.name = d.name;
         DecoRule r;
-        r.sourceIDs = {1,2,3,4,5,6,7,8,9,10};
+        r.sourceIDs = d.source;
         r.decoIDs = d.deco;
-        r.offset = CCPoint(0, 15);
-        r.minScale = 0.8f;
-        r.maxScale = 1.2f;
+        r.offset = d.offset;
+        r.minScale = d.minScale;
+        r.maxScale = d.maxScale;
         r.minRotation = -15.f;
         r.maxRotation = 15.f;
         s.rules.push_back(std::move(r));
@@ -91,9 +97,7 @@ CCSprite* DecoManager::getDecoSprite(int decoID) {
             obj->release();
         }
     }
-    auto* fallback = CCSprite::createWithSpriteFrameName("square01_001.png");
-    if (fallback) fallback->setColor({200,200,200});
-    return fallback;
+    return nullptr;
 }
 
 static int decoCountFor(const std::vector<int>& ids, float intensity) {
@@ -123,7 +127,7 @@ void DecoManager::renderPreview(PreviewLayer* layer, int styleIndex, int colorIn
         if (!obj) continue;
         for (auto& rule : style.rules) {
             if (std::find(rule.sourceIDs.begin(), rule.sourceIDs.end(), obj->m_objectID) == rule.sourceIDs.end()) continue;
-            int cnt = decoCountFor(rule.decoIDs, intensity);
+            int cnt = std::min(3, decoCountFor(rule.decoIDs, intensity));
             for (int k = 0; k < cnt; ++k) {
                 int decoID = rule.decoIDs[k];
                 auto* spr = getDecoSprite(decoID);
@@ -165,6 +169,18 @@ void DecoManager::applyToSelection(LevelEditorLayer* ed, int styleIndex, int col
                 float sc = fixed ? 1.0f : geode::utils::random::generate<float>(rule.minScale, rule.maxScale);
                 float rt = fixed ? 0.0f : geode::utils::random::generate<float>(rule.minRotation, rule.maxRotation);
                 CCPoint pos = obj->getPosition() + rule.offset;
+                bool occupied = false;
+                auto* allObjects = ed->getAllObjects();
+                if (allObjects) {
+                    for (unsigned j = 0; j < allObjects->count(); ++j) {
+                        auto* existing = static_cast<GameObject*>(allObjects->objectAtIndex(j));
+                        if (existing && ccpDistance(existing->getPosition(), pos) < 5.f) {
+                            occupied = true;
+                            break;
+                        }
+                    }
+                }
+                if (occupied) continue;
                 auto* created = ed->createObject(decoID, pos, false);
                 if (created) {
                     created->setScale(sc);

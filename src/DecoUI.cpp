@@ -320,7 +320,6 @@ void DecoUI::onDecorate(CCObject*) {
 void DecoUI::onAmbience(CCObject*) {
     m_ambienceOn = !m_ambienceOn;
     Mod::get()->setSavedValue<bool>("ambience", m_ambienceOn);
-    refreshEffectButtons();
 }
 void DecoUI::onSync(CCObject*) {
     m_syncOn = !m_syncOn;

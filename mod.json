@@ -75,7 +75,7 @@
   },
   "resources": {
     "files": [
-      "resources/**/*"
+      "resources/**/*.json"
     ]
   }
 }

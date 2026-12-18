@@ -21,4 +21,5 @@ private:
     CCPoint m_dragOffset;
     CCLayerColor* m_bg = nullptr;
     bool m_previewOn = false;
+    int m_styleIndex = 0;
 };

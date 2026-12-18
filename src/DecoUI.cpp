@@ -43,6 +43,7 @@ bool DecoUI::init() {
     addButton("GJ_playBtn_001.png", menu_selector(DecoUI::onPreview), {100, 110});
     addButton("GJ_okBtn_001.png", menu_selector(DecoUI::onApply), {160, 110});
     addButton("GJ_deleteBtn_001.png", menu_selector(DecoUI::onCancel), {220, 110});
+    addButton("GJ_arrow_01_001.png", menu_selector(DecoUI::onStyle), {130, 65});
     return true;
 }
 
@@ -75,15 +76,23 @@ void DecoUI::onPreview(CCObject*) {
     auto* ed = EditorLayer::get();
     if (!ed) return;
     m_previewOn = !m_previewOn;
-    if (m_previewOn) PreviewLayer::show(ed);
+    if (m_previewOn) PreviewLayer::show(ed, m_styleIndex);
     else PreviewLayer::hide();
 }
 void DecoUI::onApply(CCObject*) {
     auto* ed = EditorLayer::get();
     if (!ed) return;
-    DecoManager::applyToSelection(ed);
+    DecoManager::applyToSelection(ed, m_styleIndex);
     PreviewLayer::hide();
     m_previewOn = false;
 }
 void DecoUI::onCancel(CCObject*) { PreviewLayer::hide(); m_previewOn = false; }
-void DecoUI::onStyle(CCObject*) {}
+void DecoUI::onStyle(CCObject*) {
+    auto styles = DecoManager::loadStyles();
+    if (styles.empty()) return;
+    m_styleIndex = (m_styleIndex + 1) % static_cast<int>(styles.size());
+    if (m_previewOn) {
+        PreviewLayer::hide();
+        if (auto* ed = EditorLayer::get()) PreviewLayer::show(ed, m_styleIndex);
+    }
+}

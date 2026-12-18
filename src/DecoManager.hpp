@@ -8,7 +8,7 @@ class PreviewLayer;
 class DecoManager {
 public:
     static std::vector<DecoStyle> loadStyles();
-    static void renderPreview(PreviewLayer* layer);
-    static void applyToSelection(EditorLayer* ed);
+    static void renderPreview(PreviewLayer* layer, int styleIndex);
+    static void applyToSelection(EditorLayer* ed, int styleIndex);
     static void renderOne(CCNode* parent, int decoID, CCPoint pos, float scale, float rot, bool preview);
 };

@@ -168,6 +168,9 @@ void DecoManager::applyToSelection(LevelEditorLayer* ed, int styleIndex) {
     if (auto* editorUI = EditorUI::get()) {
         editorUI->createUndoObject(UndoCommand::Create, true);
     }
+    if (auto* editorUI = EditorUI::get()) {
+        editorUI->createUndoObject(UndoCommand::Create, true);
+    }
     for (unsigned i = 0; i < selected->count(); ++i) {
         auto* obj = static_cast<GameObject*>(selected->objectAtIndex(i));
         if (!obj) continue;

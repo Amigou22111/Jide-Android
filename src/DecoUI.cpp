@@ -24,8 +24,6 @@ bool DecoUI::init() {
     this->setPosition({0,0});
     this->setTouchEnabled(false);
 
-    m_ambienceOn = Mod::get()->getSavedValue<bool>("ambience", true);
-    m_syncOn = Mod::get()->getSavedValue<bool>("sync", true);
     m_styles = DecoManager::loadStyles();
     if (m_styles.empty()) return false;
 
@@ -252,38 +250,7 @@ void DecoUI::buildBottom() {
         }
     }
 
-    auto addToggle = [&](const char* text, int tag, SEL_MenuHandler selector) {
-        auto* spr = CCScale9Sprite::create("GJ_button_01.png");
-        if (!spr) spr = CCScale9Sprite::create("square01_001.png");
-        if (!spr) return;
-        spr->setContentSize({60,40});
-        auto* item = CCMenuItemSpriteExtra::create(spr,this,selector);
-        if (!item) return;
-        item->setTag(tag); item->setPosition({tag==1?840.f:920.f,90.f}); bottomMenu->addChild(item);
-        auto* label = geode::Label::create(text,"goldFont.fnt");
-        if(label){label->setScale(.4f);label->setPosition({30,20});spr->addChild(label);}
-    };
-    addToggle("AMB",1,menu_selector(DecoUI::onAmbience));
-    addToggle("SYNC",2,menu_selector(DecoUI::onSync));
-    refreshEffectButtons();
     updateBottom();
-}
-
-void DecoUI::refreshEffectButtons() {
-    if(!m_container) return;
-    auto* menus=m_container->getChildren();
-    if(!menus) return;
-    for(unsigned i=0;i<menus->count();++i){
-        auto* menu=typeinfo_cast<CCMenu*>(menus->objectAtIndex(i)); if(!menu) continue;
-        auto* items=menu->getChildren(); if(!items) continue;
-        for(unsigned j=0;j<items->count();++j){
-            auto* item=typeinfo_cast<CCMenuItemSpriteExtra*>(items->objectAtIndex(j)); if(!item) continue;
-            if(item->getTag()==1 || item->getTag()==2){
-                auto* image=typeinfo_cast<CCNode*>(item->getChildren()->objectAtIndex(0));
-                if(image) image->setColor(item->getTag()==1?(m_ambienceOn?ccColor3B{100,220,100}:ccColor3B{120,120,120}):(m_syncOn?ccColor3B{100,220,100}:ccColor3B{120,120,120}));
-            }
-        }
-    }
 }
 
 void DecoUI::updateBottom() {
@@ -349,9 +316,6 @@ void DecoUI::onDecorate(CCObject*) {
     if (!ed) return;
     DecoManager::applyToSelection(ed, m_styleIndex, m_colorIndex, m_intensity);
 }
-
-void DecoUI::onAmbience(CCObject*) { m_ambienceOn=!m_ambienceOn; Mod::get()->setSavedValue<bool>("ambience",m_ambienceOn); refreshEffectButtons(); }
-void DecoUI::onSync(CCObject*) { m_syncOn=!m_syncOn; Mod::get()->setSavedValue<bool>("sync",m_syncOn); refreshEffectButtons(); }
 
 void DecoUI::onIntensity(CCObject*) {
     if (m_intensity == 1.0f) m_intensity = 0.75f;

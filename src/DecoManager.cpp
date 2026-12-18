@@ -78,9 +78,6 @@ void DecoManager::renderPreview(PreviewLayer* layer, int styleIndex, int colorIn
     auto* ui = EditorUI::get();
     auto* selected = ui ? ui->getSelectedObjects() : nullptr;
     if (!selected) return;
-    float minX=std::numeric_limits<float>::max(), maxX=std::numeric_limits<float>::lowest();
-    for(unsigned i=0;i<selected->count();++i){ auto* o=typeinfo_cast<GameObject*>(selected->objectAtIndex(i)); if(o){minX=std::min(minX,o->getPositionX());maxX=std::max(maxX,o->getPositionX());}}
-    if(minX==std::numeric_limits<float>::max()) return;
     bool fixed = Mod::get()->getSavedValue<bool>("fixed-mode");
     for (unsigned i = 0; i < selected->count(); ++i) {
         auto* obj = typeinfo_cast<GameObject*>(selected->objectAtIndex(i));
@@ -136,6 +133,9 @@ void DecoManager::applyToSelection(LevelEditorLayer* ed, int styleIndex, int col
     if (styles.empty()) return;
     int idx = std::clamp(styleIndex, 0, (int)styles.size() - 1);
     auto& style = styles[idx];
+    float minX=std::numeric_limits<float>::max(), maxX=std::numeric_limits<float>::lowest();
+    for(unsigned i=0;i<selected->count();++i){ auto* o=typeinfo_cast<GameObject*>(selected->objectAtIndex(i)); if(o){minX=std::min(minX,o->getPositionX());maxX=std::max(maxX,o->getPositionX());}}
+    if(minX==std::numeric_limits<float>::max()) return;
     if (ui) ui->createUndoObject(UndoCommand::New, true);
     bool fixed = Mod::get()->getSavedValue<bool>("fixed-mode");
     for (unsigned i = 0; i < selected->count(); ++i) {

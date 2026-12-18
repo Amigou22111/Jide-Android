@@ -12,7 +12,15 @@ project(AutoDumbDeco VERSION 1.0.0)
 
 set(GEODE_TARGET_VERSION 6.0.0 CACHE STRING "Geode SDK target version")
 
-file(GLOB_RECURSE SOURCES CONFIGURE_DEPENDS src/*.cpp)
+set(SOURCES
+    src/main.cpp
+    src/DecoStyle.cpp
+    src/DecoUI.cpp
+    src/PreviewLayer.cpp
+    src/DecoManager.cpp
+    src/EditorHook.cpp
+    src/MainMenuHook.cpp
+)
 
 add_library(${PROJECT_NAME} SHARED ${SOURCES})
 

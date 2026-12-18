@@ -9,21 +9,22 @@ std::vector<DecoStyle> DecoManager::loadStyles() {
     std::vector<DecoStyle> styles;
     auto dir = Mod::get()->getResourcesDir() / "styles";
     if (!asp::fs::exists(dir)) return styles;
-    auto entries = asp::fs::readDirectory(dir);
-    if (!entries) {
-        log::warn("Unable to read deco styles directory: {}", entries.unwrapErr());
-        return styles;
-    }
-    for (auto const& entry : entries.unwrap()) {
-        if (entry.extension() != ".json") continue;
-        auto content = geode::utils::file::readString(entry);
+    auto iterator = asp::fs::iterDir(dir);
+    if (!iterator) return styles;
+    for (auto result : iterator.unwrap()) {
+        if (!result) continue;
+        auto& entry = result.unwrap();
+        if (!entry.isFile()) continue;
+        auto path = entry.path();
+        if (path.extension() != ".json") continue;
+        auto content = geode::utils::file::readString(path);
         if (!content) {
-            log::warn("Unable to read deco style {}", entry.string());
+            log::warn("Unable to read deco style {}", path.string());
             continue;
         }
         auto parsed = matjson::parse(content.unwrap());
         if (!parsed) {
-            log::warn("Invalid deco style JSON {}: {}", entry.string(), parsed.unwrapErr());
+            log::warn("Invalid deco style JSON {}: {}", path.string(), parsed.unwrapErr());
             continue;
         }
         auto style = DecoStyle::parse(content.unwrap());
@@ -35,9 +36,11 @@ std::vector<DecoStyle> DecoManager::loadStyles() {
 void DecoManager::renderOne(CCNode* parent, int decoID, CCPoint pos, float scale, float rot, bool preview) {
     if (!parent) return;
     if (preview) {
-        auto* frame = ObjectToolbox::sharedState()->frameForObject(decoID);
-        if (!frame) return;
-        auto* spr = CCSprite::createWithSpriteFrame(frame);
+        auto* object = GameObject::createWithKey(decoID);
+        if (!object) return;
+        auto* texture = object->getTexture();
+        if (!texture) return;
+        auto* spr = CCSprite::createWithTexture(texture);
         if (!spr) return;
         spr->setPosition(pos);
         spr->setScale(scale);
@@ -45,7 +48,7 @@ void DecoManager::renderOne(CCNode* parent, int decoID, CCPoint pos, float scale
         parent->addChild(spr);
     } else {
         auto* ed = LevelEditorLayer::get();
-        if (ed) ed->createObject(decoID, pos);
+        if (ed) ed->createObject(decoID, pos, false);
     }
 }
 
@@ -56,7 +59,8 @@ void DecoManager::renderPreview(PreviewLayer* layer, int styleIndex) {
     if (styles.empty()) return;
     if (styleIndex < 0 || static_cast<size_t>(styleIndex) >= styles.size()) return;
     auto const& style = styles[static_cast<size_t>(styleIndex)];
-    auto* selected = ed->m_selectedObjects;
+    auto* editorUI = EditorUI::get();
+    auto* selected = editorUI ? editorUI->getSelectedObjects() : nullptr;
     if (!selected) return;
     for (unsigned i = 0; i < selected->count(); ++i) {
         auto* obj = static_cast<GameObject*>(selected->objectAtIndex(i));
@@ -76,7 +80,8 @@ void DecoManager::renderPreview(PreviewLayer* layer, int styleIndex) {
 
 void DecoManager::applyToSelection(LevelEditorLayer* ed, int styleIndex) {
     if (!ed) return;
-    auto* selected = ed->m_selectedObjects;
+    auto* editorUI = EditorUI::get();
+    auto* selected = editorUI ? editorUI->getSelectedObjects() : nullptr;
     if (!selected) return;
     auto styles = loadStyles();
     if (styles.empty()) return;

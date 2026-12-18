@@ -2,7 +2,7 @@
 #include "DecoUI.hpp"
 
 class $modify(MyEditorUI, EditorUI) {
-    bool init(LevelLevelEditorLayer* ed) {
+    bool init(LevelEditorLayer* ed) {
         if (!EditorUI::init(ed)) return false;
         auto* sprite = CCSprite::createWithSpriteFrameName("GJ_editBtn_001.png");
         if (!sprite) return true;

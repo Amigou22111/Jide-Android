@@ -4,7 +4,7 @@
 PreviewLayer* PreviewLayer::s_instance = nullptr;
 PreviewLayer* PreviewLayer::get() { return s_instance; }
 
-void PreviewLayer::show(EditorLayer* ed, int styleIndex) {
+void PreviewLayer::show(LevelEditorLayer* ed, int styleIndex) {
     if (s_instance || !ed) return;
     auto* layer = new PreviewLayer();
     if (!layer || !layer->init()) { delete layer; return; }

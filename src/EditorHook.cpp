@@ -2,7 +2,7 @@
 #include "DecoUI.hpp"
 
 class $modify(MyEditorUI, EditorUI) {
-    bool init(LevelEditorLayer* ed) {
+    bool init(LevelLevelEditorLayer* ed) {
         if (!EditorUI::init(ed)) return false;
         auto* sprite = CCSprite::createWithSpriteFrameName("GJ_editBtn_001.png");
         if (!sprite) return true;
@@ -16,7 +16,7 @@ class $modify(MyEditorUI, EditorUI) {
         return true;
     }
     void onDeco(CCObject*) {
-        if (auto* ed = EditorLayer::get()) {
+        if (auto* ed = LevelEditorLayer::get()) {
             auto* ui = DecoUI::create();
             if (ui) { ui->setPosition({50, 100}); ed->addChild(ui, 1001); }
         }

@@ -44,13 +44,13 @@ void DecoManager::renderOne(CCNode* parent, int decoID, CCPoint pos, float scale
         spr->setRotation(rot);
         parent->addChild(spr);
     } else {
-        auto* ed = EditorLayer::get();
+        auto* ed = LevelEditorLayer::get();
         if (ed) ed->createObject(decoID, pos);
     }
 }
 
 void DecoManager::renderPreview(PreviewLayer* layer, int styleIndex) {
-    auto* ed = EditorLayer::get();
+    auto* ed = LevelEditorLayer::get();
     if (!ed || !layer) return;
     auto styles = loadStyles();
     if (styles.empty()) return;
@@ -58,6 +58,9 @@ void DecoManager::renderPreview(PreviewLayer* layer, int styleIndex) {
     auto const& style = styles[static_cast<size_t>(styleIndex)];
     auto* selected = ed->m_selectedObjects;
     if (!selected) return;
+    if (auto* editorUI = EditorUI::get()) {
+        editorUI->createUndoObject(UndoCommand::Create, true);
+    }
     for (unsigned i = 0; i < selected->count(); ++i) {
         auto* obj = static_cast<GameObject*>(selected->objectAtIndex(i));
         if (!obj) continue;
@@ -66,15 +69,15 @@ void DecoManager::renderPreview(PreviewLayer* layer, int styleIndex) {
             for (int decoID : rule.decoIDs) {
                 auto pos = obj->getPosition() + rule.offset;
                 bool fixed = Mod::get()->getSavedValue<bool>("fixed-mode");
-                float scale = fixed ? 1.f : geode::utils::random::get<float>(rule.minScale, rule.maxScale);
-                float rot = fixed ? 0.f : geode::utils::random::get<float>(rule.minRotation, rule.maxRotation);
+                float scale = fixed ? 1.f : geode::utils::random::generate<float>(rule.minScale, rule.maxScale);
+                float rot = fixed ? 0.f : geode::utils::random::generate<float>(rule.minRotation, rule.maxRotation);
                 renderOne(layer, decoID, pos, scale, rot, true);
             }
         }
     }
 }
 
-void DecoManager::applyToSelection(EditorLayer* ed, int styleIndex) {
+void DecoManager::applyToSelection(LevelEditorLayer* ed, int styleIndex) {
     if (!ed) return;
     auto* selected = ed->m_selectedObjects;
     if (!selected) return;
@@ -90,8 +93,8 @@ void DecoManager::applyToSelection(EditorLayer* ed, int styleIndex) {
             for (int decoID : rule.decoIDs) {
                 auto pos = obj->getPosition() + rule.offset;
                 bool fixed = Mod::get()->getSavedValue<bool>("fixed-mode");
-                float scale = fixed ? 1.f : geode::utils::random::get<float>(rule.minScale, rule.maxScale);
-                float rot = fixed ? 0.f : geode::utils::random::get<float>(rule.minRotation, rule.maxRotation);
+                float scale = fixed ? 1.f : geode::utils::random::generate<float>(rule.minScale, rule.maxScale);
+                float rot = fixed ? 0.f : geode::utils::random::generate<float>(rule.minRotation, rule.maxRotation);
                 renderOne(ed, decoID, pos, scale, rot, false);
             }
         }

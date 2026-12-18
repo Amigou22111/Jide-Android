@@ -73,14 +73,14 @@ void DecoUI::onToggleFixed(CCObject*) {
     mod->setSavedValue("fixed-mode", !cur);
 }
 void DecoUI::onPreview(CCObject*) {
-    auto* ed = EditorLayer::get();
+    auto* ed = LevelEditorLayer::get();
     if (!ed) return;
     m_previewOn = !m_previewOn;
     if (m_previewOn) PreviewLayer::show(ed, m_styleIndex);
     else PreviewLayer::hide();
 }
 void DecoUI::onApply(CCObject*) {
-    auto* ed = EditorLayer::get();
+    auto* ed = LevelEditorLayer::get();
     if (!ed) return;
     DecoManager::applyToSelection(ed, m_styleIndex);
     PreviewLayer::hide();
@@ -93,6 +93,6 @@ void DecoUI::onStyle(CCObject*) {
     m_styleIndex = (m_styleIndex + 1) % static_cast<int>(styles.size());
     if (m_previewOn) {
         PreviewLayer::hide();
-        if (auto* ed = EditorLayer::get()) PreviewLayer::show(ed, m_styleIndex);
+        if (auto* ed = LevelEditorLayer::get()) PreviewLayer::show(ed, m_styleIndex);
     }
 }

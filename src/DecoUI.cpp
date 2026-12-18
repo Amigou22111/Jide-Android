@@ -324,7 +324,6 @@ void DecoUI::onAmbience(CCObject*) {
 void DecoUI::onSync(CCObject*) {
     m_syncOn = !m_syncOn;
     Mod::get()->setSavedValue<bool>("sync", m_syncOn);
-    refreshEffectButtons();
 }
 void DecoUI::onIntensity(CCObject*) {
     if (m_intensity == 1.0f) m_intensity = 0.75f;

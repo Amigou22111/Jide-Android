@@ -1,0 +1,31 @@
+{
+  "name": "Minimal",
+  "rules": [
+    {
+      "sourceIDs": [
+        1,
+        2,
+        3,
+        4,
+        5
+      ],
+      "decoIDs": [
+        6
+      ],
+      "offset": [
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1
+      ],
+      "rotation": [
+        0,
+        0
+      ],
+      "useColor": false,
+      "colorChannel": 1
+    }
+  ]
+}

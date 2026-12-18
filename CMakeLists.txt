@@ -10,6 +10,8 @@ set(CMAKE_CXX_VISIBILITY_PRESET hidden)
 
 project(AutoDumbDeco VERSION 1.0.0)
 
+set(GEODE_TARGET_VERSION 6.0.0 CACHE STRING "Geode SDK target version")
+
 file(GLOB_RECURSE SOURCES CONFIGURE_DEPENDS src/*.cpp)
 
 add_library(${PROJECT_NAME} SHARED ${SOURCES})

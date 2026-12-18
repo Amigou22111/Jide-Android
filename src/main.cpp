@@ -50,7 +50,7 @@ class $modify(decorator, LevelEditorLayer) {
     }
 
     bool checkObj(GameObject* obj) { 
-        if (Mod::get()->getSettingValue<bool>("true_random")) return false;
+        
         if (!obj) return true;
         if (obj->m_isTrigger) return true;
         return false;
@@ -58,7 +58,7 @@ class $modify(decorator, LevelEditorLayer) {
 
     // please make m_isPortal , m_isPad robtop
     bool checkObjByID(int id) {
-        if (Mod::get()->getSettingValue<bool>("true_random")) return false;
+        
         static const std::unordered_set<int> blockedIDs = {
             1829,1817,1818,1819,1814,1815,1816,18111,1812,1859,1751,1755,1736,1735,1734,1710,1709,1708,1707,1706,1705,1704,1700,
             1620,1619,1616,1615,1613,1612,1611,1595,1585,1586,1584,1520,
@@ -97,11 +97,10 @@ class $modify(decorator, LevelEditorLayer) {
 
             auto pos = obj->getPosition();
 
-            int minID = 1;
-			int maxID = 1911;
-
-			int id = geode::utils::random::generate<int>(minID, maxID);
-			float offsetX = 0.f;
+            constexpr int minID = 1;
+            constexpr int maxID = 1911;
+            const bool fixedMode = Mod::get()->getSettingValue<bool>("fixed-mode");
+            float offsetX = 0.f;
             float offsetY = 0.f;
             if (Mod::get()->getSettingValue<bool>("random_offset")) {
                 offsetX = geode::utils::random::generate<float>(-40.f, 40.f);
@@ -110,30 +109,22 @@ class $modify(decorator, LevelEditorLayer) {
 
             GameObject* newObj = nullptr;
 
-            int attempts = 0;
-
-            while (!newObj && attempts < 100) {
-                attempts++;
-
-                int id = geode::utils::random::generate<int>(minID,maxID);
-
-                if (checkObjByID(id))
-                    continue;
-
-                auto temp = GameObject::createWithKey(id);
-                if (!temp) continue;
-
-                if (checkObj(temp))
-                    continue;
-
+            const int attemptsLimit = fixedMode ? (maxID - minID + 1) : 100;
+            for (int attempt = 0; !newObj && attempt < attemptsLimit; ++attempt) {
+                const int id = fixedMode
+                    ? minID + attempt
+                    : geode::utils::random::generate<int>(minID, maxID);
+                if (checkObjByID(id)) continue;
+                auto* candidate = GameObject::createWithKey(id);
+                if (!candidate || checkObj(candidate)) continue;
                 newObj = editor->createObject(id, {pos.x + offsetX, pos.y + offsetY});
                 if (newObj) createdObjects.push_back(newObj);
             }
 
-            if (newObj && !Mod::get()->getSettingValue<bool>("fixed_mode") && Mod::get()->getSettingValue<bool>("random_rotation")) { 
+            if (newObj && !Mod::get()->getSettingValue<bool>("fixed-mode") && Mod::get()->getSettingValue<bool>("random_rotation")) { 
                 newObj->setRotation(geode::utils::random::generate<int>(0,360));
             }
-            if (newObj && !Mod::get()->getSettingValue<bool>("fixed_mode") && Mod::get()->getSettingValue<bool>("random_scale")) {
+            if (newObj && !Mod::get()->getSettingValue<bool>("fixed-mode") && Mod::get()->getSettingValue<bool>("random_scale")) {
                 newObj->setScale(
                     geode::utils::random::generate<float>(0.4f,2.5f)
                 );
@@ -141,7 +132,7 @@ class $modify(decorator, LevelEditorLayer) {
 			if (!newObj) continue;
             newObj->m_editorLayer = Mod::get()->getSettingValue<int>("Layer");
             
-            const bool fixedMode = Mod::get()->getSettingValue<bool>("fixed_mode");
+            const bool fixedMode = Mod::get()->getSettingValue<bool>("fixed-mode");
             const auto randomColorRange = Mod::get()->getSettingValue<int>("random_color_range");
             if (fixedMode) {
                 newObj->setRotation(0.f);

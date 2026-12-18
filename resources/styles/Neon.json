@@ -1,0 +1,30 @@
+{
+  "name": "Neon",
+  "rules": [
+    {
+      "sourceIDs": [
+        1,
+        2,
+        3
+      ],
+      "decoIDs": [
+        211,
+        212
+      ],
+      "offset": [
+        0,
+        15
+      ],
+      "scale": [
+        0.8,
+        1.2
+      ],
+      "rotation": [
+        -15,
+        15
+      ],
+      "useColor": true,
+      "colorChannel": 1
+    }
+  ]
+}

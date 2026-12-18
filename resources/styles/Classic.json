@@ -1,0 +1,32 @@
+{
+  "name": "Classic",
+  "rules": [
+    {
+      "sourceIDs": [
+        1,
+        2,
+        3,
+        4
+      ],
+      "decoIDs": [
+        8,
+        9,
+        10
+      ],
+      "offset": [
+        0,
+        0
+      ],
+      "scale": [
+        0.9,
+        1.1
+      ],
+      "rotation": [
+        0,
+        0
+      ],
+      "useColor": false,
+      "colorChannel": 1
+    }
+  ]
+}

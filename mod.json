@@ -1,5 +1,5 @@
 {
-  "geode": "6.0.0",
+  "geode": ">=6.0.0",
   "gd": {
     "win": "2.2091",
     "android": "2.2091"
@@ -34,12 +34,6 @@
       "description": "The editor layer of decorations",
       "default": 1
     },
-    "true_random": {
-      "type": "bool",
-      "name": "true random",
-      "description": "allow Portals, Pad, and etc",
-      "default": false
-    },
     "random_color": {
       "type": "bool",
       "name": "random color",
@@ -61,10 +55,10 @@
       "description": "Decorates with randomly sized decorations",
       "default": false
     },
-    "fixed_mode": {
+    "fixed-mode": {
       "type": "bool",
       "name": "Fixed Mode",
-      "description": "Force 0° rotation and 1.0 scale; disable randomized colors.",
+      "description": "Use the first valid decoration ID, 0° rotation, 1.0 scale and no randomized color.",
       "default": false
     }
   },

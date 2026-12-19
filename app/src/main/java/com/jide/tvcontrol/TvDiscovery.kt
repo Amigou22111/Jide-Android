@@ -12,7 +12,7 @@ class TvDiscovery(context: Context) {
         val types = listOf(
             "_webos-second-screen._tcp.",
             "_samsungmsf._tcp.",
-            "_androidtvremote2._tcp."
+            "_adb._tcp."
         )
         val listeners = mutableListOf<NsdManager.DiscoveryListener>()
         types.forEach { type ->

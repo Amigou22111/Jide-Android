@@ -85,6 +85,7 @@ private fun RemoteScreen() {
         controller.setConnectionListener { ok, message ->
             connected = ok
             status = message
+            if (ok) prefs.edit().putBoolean("autoReconnect", true).apply()
             val newToken = controller.savedPairingToken()
             if (newToken.isNotBlank()) prefs.edit().putString(tokenKey, newToken).apply()
         }
@@ -113,13 +114,39 @@ private fun RemoteScreen() {
             .onFailure { status = "Connection failed: ${it.message}"; connected = false }
     }
 
-    suspend fun send(key: RemoteKey) {
-        haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-        busyKey = key.name
-        runCatching { controller.send(key) }
-            .onFailure { status = "Command failed: ${it.message}" }
-        delay(90)
-        busyKey = null
+    LaunchedEffect(Unit) {
+        if (prefs.getBoolean("autoReconnect", false) && host.isNotBlank()) connectNow()
+    }
+
+    LaunchedEffect(connected, status) {
+        val retryable = status.contains("failed", true) ||
+            status.contains("connection:", true) || status == "Disconnected"
+        if (!connected && retryable && prefs.getBoolean("autoReconnect", false) && host.isNotBlank()) {
+            delay(2500)
+            if (!connected) runCatching { connectNow() }
+        }
+    }
+
+    fun send(key: RemoteKey) {
+        scope.launch {
+            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+            busyKey = key.name
+            runCatching { controller.send(key) }
+                .onFailure { status = "Command failed: ${it.message}" }
+            delay(90)
+            busyKey = null
+        }
+    }
+
+    fun powerOnAction() {
+        scope.launch {
+            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+            busyKey = "POWER_ON"
+            runCatching { controller.powerOn(host, mac) }
+                .onFailure { status = "Power on failed: ${it.message}" }
+            delay(100)
+            busyKey = null
+        }
     }
 
     BoxWithConstraints(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color(0xFF0D1729), Bg)))) {
@@ -133,7 +160,7 @@ private fun RemoteScreen() {
                         { host = it.host; brand = it.brand; port = it.port.toString() },
                         { scope.launch { connectNow() } }, { showSetup = !showSetup })
                     Spacer(Modifier.height(12.dp))
-                    SideKeys { send(it) }
+                    SideKeys(onKey = { send(it) }, onPowerOn = { powerOnAction() })
                 }
                 Column(Modifier.weight(1f).fillMaxHeight(), horizontalAlignment = Alignment.CenterHorizontally) {
                     DPad(busyKey) { send(it) }
@@ -199,6 +226,12 @@ private fun DevicePanel(
     scanning: Boolean, onScanning: (Boolean) -> Unit, devices: List<TvDevice>,
     onDevice: (TvDevice) -> Unit, onConnect: () -> Unit, onToggle: () -> Unit
 ) {
+    val context = LocalContext.current
+    val irPrefs = remember { context.getSharedPreferences("tv_settings", 0) }
+    var selectedIrKey by remember { mutableStateOf(RemoteKey.POWER) }
+    var irMenu by remember { mutableStateOf(false) }
+    var irPattern by remember { mutableStateOf("") }
+    var irCarrier by remember { mutableStateOf("38000") }
     var expanded by remember { mutableStateOf(true) }
     Card(colors = CardDefaults.cardColors(containerColor = Panel.copy(alpha = .94f)), shape = RoundedCornerShape(22.dp)) {
         Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
@@ -238,6 +271,32 @@ private fun DevicePanel(
                         Text("${device.name}  •  ${device.host}  •  ${device.brand.name}", fontSize = 11.sp)
                     }
                 }
+                Spacer(Modifier.height(5.dp))
+                Text("IR FALLBACK CODES", color = Cyan, fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
+                Box {
+                    OutlinedButton(onClick = { irMenu = true }) { Text("Button: ${selectedIrKey.name}") }
+                    DropdownMenu(expanded = irMenu, onDismissRequest = { irMenu = false }) {
+                        RemoteKey.values().forEach { key ->
+                            DropdownMenuItem(text = { Text(key.name) }, onClick = {
+                                selectedIrKey = key
+                                irPattern = irPrefs.getString("ir_${key.name}", "").orEmpty()
+                                irMenu = false
+                            })
+                        }
+                    }
+                }
+                OutlinedTextField(irCarrier, { irCarrier = it }, Modifier.fillMaxWidth(),
+                    label = { Text("IR carrier frequency (Hz)") }, singleLine = true)
+                OutlinedTextField(irPattern, { irPattern = it }, Modifier.fillMaxWidth(),
+                    label = { Text("Raw pulse timings (µs, comma-separated)") },
+                    supportingText = { Text("Learned mark/space sequence for the selected button") })
+                Button(onClick = {
+                    val frequency = irCarrier.toIntOrNull()
+                    val timings = irPattern.split(Regex("[,\\s]+")).filter { it.isNotBlank() }.mapNotNull { it.toIntOrNull() }
+                    if (frequency != null && frequency in 20000..60000 && timings.isNotEmpty() && timings.size % 2 == 0 && timings.all { it in 1..100000 }) {
+                        irPrefs.edit().putInt("ir_carrier", frequency).putString("ir_${selectedIrKey.name}", irPattern).apply()
+                    }
+                }, modifier = Modifier.fillMaxWidth()) { Text("SAVE IR CODE") }
             }
         }
     }
@@ -260,9 +319,10 @@ private fun DPad(busy: String?, onKey: (RemoteKey) -> Unit) {
 }
 
 @Composable
-private fun SideKeys(onKey: (RemoteKey) -> Unit) {
-    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-        RemoteButton(Icons.Default.PowerSettingsNew, "POWER", false, Modifier.weight(1f), accent = Color(0xFFFF647C)) { onKey(RemoteKey.POWER) }
+private fun SideKeys(onKey: (RemoteKey) -> Unit, onPowerOn: () -> Unit) {
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        RemoteButton(Icons.Default.PowerSettingsNew, "POWER OFF", false, Modifier.weight(1f), accent = Color(0xFFFF647C)) { onKey(RemoteKey.POWER) }
+        RemoteButton(Icons.Default.Power, "POWER ON", false, Modifier.weight(1f), accent = Cyan) { onPowerOn() }
         RemoteButton(Icons.Default.VolumeDown, "VOL −", false, Modifier.weight(1f)) { onKey(RemoteKey.VOLUME_DOWN) }
         RemoteButton(Icons.Default.VolumeOff, "MUTE", false, Modifier.weight(1f)) { onKey(RemoteKey.MUTE) }
         RemoteButton(Icons.Default.VolumeUp, "VOL +", false, Modifier.weight(1f)) { onKey(RemoteKey.VOLUME_UP) }

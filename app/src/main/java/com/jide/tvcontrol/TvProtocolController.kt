@@ -121,18 +121,27 @@ class TvProtocolController(private val context: Context) {
     }
 
     suspend fun send(key: RemoteKey) = withContext(Dispatchers.IO) {
-        when (activeBrand) {
-            TvBrand.LG_WEBOS -> sendLg(key)
-            TvBrand.SAMSUNG_TIZEN -> sendSamsung(key)
-            TvBrand.ANDROID_TV -> AdbWifi(context).sendKey(activeHost ?: error("No TV connected"), activePort, key.adb)
-            TvBrand.IR_ONLY, null -> sendIr(key)
+        if (activeBrand == TvBrand.IR_ONLY || activeBrand == null) {
+            sendIr(key)
+        } else {
+            val networkFailure = runCatching {
+                when (activeBrand) {
+                    TvBrand.LG_WEBOS -> sendLg(key)
+                    TvBrand.SAMSUNG_TIZEN -> sendSamsung(key)
+                    TvBrand.ANDROID_TV -> AdbWifi(context).sendKey(activeHost ?: error("No TV connected"), activePort, key.adb)
+                    else -> sendIr(key)
+                }
+            }.exceptionOrNull()
+            if (networkFailure != null) {
+                runCatching { sendIr(key) }.getOrElse {
+                    throw IllegalStateException("Network: ${networkFailure.message}; IR fallback: ${it.message}")
+                }
+            }
         }
     }
 
     suspend fun powerOn(host: String, mac: String) = withContext(Dispatchers.IO) {
-        if (mac.isNotBlank()) wakeOnLan(mac)
-        if (activeBrand == TvBrand.IR_ONLY || activeBrand == null) sendIr(RemoteKey.POWER)
-        else runCatching { send(RemoteKey.POWER) }
+        if (mac.isNotBlank()) wakeOnLan(mac) else sendIr(RemoteKey.POWER)
     }
 
     fun disconnect() {

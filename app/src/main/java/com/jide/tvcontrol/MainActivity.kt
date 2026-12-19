@@ -180,7 +180,19 @@ private fun RemoteScreen() {
                 verticalArrangement = Arrangement.spacedBy(14.dp)
             ) {
                 item { Header(connected, status) }
-                item { UniversalHubScreen(context, { send(it) }, { powerOnAction() }, { p, s -> scope.launch { runCatching { UniversalIrHub(context).sendAc(p, s) }.onFailure { status = "AC send failed: ${it.message}" } }) }
+                item {
+                    UniversalHubScreen(
+                        context = context,
+                        onTv = { key -> send(key) },
+                        onPowerOn = { powerOnAction() },
+                        onAc = { protocol, state ->
+                            scope.launch {
+                                runCatching { UniversalIrHub(context).sendAc(protocol, state) }
+                                    .onFailure { status = "AC send failed: ${it.message}" }
+                            }
+                        }
+                    )
+                }
                 item {
                     DevicePanel(brand, { brand = it }, host, { host = it }, mac, { mac = it },
                         port, { port = it }, scanning, { scanning = it }, devices,

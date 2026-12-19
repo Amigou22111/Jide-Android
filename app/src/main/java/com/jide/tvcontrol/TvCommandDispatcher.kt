@@ -8,7 +8,6 @@ import java.net.DatagramSocket
 import java.net.InetAddress
 import java.net.InetSocketAddress
 import java.net.Socket
-import java.util.Locale
 
 data class TvSettings(
     val host: String,
@@ -24,26 +23,24 @@ data class TvSettings(
 class TvCommandDispatcher(private val context: Context) {
     fun powerOn(s: TvSettings): String {
         val outcomes = mutableListOf<String>()
-        if (s.mac.isNotBlank()) {
-            runCatching { sendWakeOnLan(s.mac); outcomes += "Wake-on-LAN sent" }
-                .onFailure { outcomes += "Wake-on-LAN: ${it.message}" }
-        }
-        runCatching { sendTcp(s.host, s.tcpPort, s.powerOnHex); outcomes += "TCP power-on sent" }
-            .onFailure { if (s.powerOnHex.isNotBlank()) outcomes += "TCP: ${it.message}" }
-        runCatching { sendIr(s.irCarrierHz, s.irOnPattern); outcomes += "IR power-on sent" }
-            .onFailure { if (s.irOnPattern.isNotBlank()) outcomes += "IR: ${it.message}" }
+        if (s.mac.isNotBlank()) attempt(outcomes, "Wake-on-LAN") { sendWakeOnLan(s.mac) }
+        if (s.powerOnHex.isNotBlank()) attempt(outcomes, "TCP power-on") { sendTcp(s.host, s.tcpPort, s.powerOnHex) }
+        if (s.irOnPattern.isNotBlank()) attempt(outcomes, "IR power-on") { sendIr(s.irCarrierHz, s.irOnPattern) }
         check(outcomes.isNotEmpty()) { "Configure at least one power-on method." }
-        return outcomes.joinToString("\n")
+        return outcomes.joinToString("\\n")
     }
 
     fun powerOff(s: TvSettings): String {
         val outcomes = mutableListOf<String>()
-        runCatching { sendTcp(s.host, s.tcpPort, s.powerOffHex); outcomes += "TCP power-off sent" }
-            .onFailure { if (s.powerOffHex.isNotBlank()) outcomes += "TCP: ${it.message}" }
-        runCatching { sendIr(s.irCarrierHz, s.irOffPattern); outcomes += "IR power-off sent" }
-            .onFailure { if (s.irOffPattern.isNotBlank()) outcomes += "IR: ${it.message}" }
+        if (s.powerOffHex.isNotBlank()) attempt(outcomes, "TCP power-off") { sendTcp(s.host, s.tcpPort, s.powerOffHex) }
+        if (s.irOffPattern.isNotBlank()) attempt(outcomes, "IR power-off") { sendIr(s.irCarrierHz, s.irOffPattern) }
         check(outcomes.isNotEmpty()) { "Configure a TCP power-off command or IR pattern." }
-        return outcomes.joinToString("\n")
+        return outcomes.joinToString("\\n")
+    }
+
+    private fun attempt(results: MutableList<String>, label: String, action: () -> Unit) {
+        runCatching(action).onSuccess { results += "$label: sent" }
+            .onFailure { results += "$label: failed — ${it.message ?: "unknown error"}" }
     }
 
     private fun sendWakeOnLan(macText: String) {
@@ -58,8 +55,7 @@ class TvCommandDispatcher(private val context: Context) {
         try {
             DatagramSocket().use { socket ->
                 socket.broadcast = true
-                val target = InetAddress.getByName("255.255.255.255")
-                socket.send(DatagramPacket(packet, packet.size, target, 9))
+                socket.send(DatagramPacket(packet, packet.size, InetAddress.getByName("255.255.255.255"), 9))
             }
         } finally {
             if (lock.isHeld) lock.release()
@@ -67,7 +63,6 @@ class TvCommandDispatcher(private val context: Context) {
     }
 
     private fun sendTcp(host: String, port: Int, hex: String) {
-        if (hex.isBlank()) return
         require(host.isNotBlank()) { "TV IP/hostname is empty" }
         require(port in 1..65535) { "TCP port must be 1..65535" }
         val bytes = parseHex(hex)
@@ -80,12 +75,11 @@ class TvCommandDispatcher(private val context: Context) {
     }
 
     private fun sendIr(carrierHz: Int, patternText: String) {
-        if (patternText.isBlank()) return
         val ir = context.getSystemService(Context.CONSUMER_IR_SERVICE) as? ConsumerIrManager
             ?: error("This device has no IR blaster")
         check(ir.hasIrEmitter()) { "This device has no IR emitter" }
         require(carrierHz in 20000..60000) { "IR carrier must be 20000..60000 Hz" }
-        val pattern = patternText.split(Regex("[,\\s]+")).filter { it.isNotBlank() }.map {
+        val pattern = patternText.split(Regex("[,\\\\s]+")).filter { it.isNotBlank() }.map {
             it.toIntOrNull() ?: error("IR pattern must contain pulse durations in microseconds")
         }.toIntArray()
         require(pattern.isNotEmpty() && pattern.size % 2 == 0) { "IR pattern must contain an even number of durations" }

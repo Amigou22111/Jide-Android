@@ -120,7 +120,7 @@ private fun RemoteScreen() {
 
     LaunchedEffect(connected, status) {
         val retryable = status.contains("failed", true) ||
-            status.contains("connection:", true) || status == "Disconnected"
+            status.contains("connection:", true) || status.contains("disconnected", true) || status == "Disconnected"
         if (!connected && retryable && prefs.getBoolean("autoReconnect", false) && host.isNotBlank()) {
             delay(2500)
             if (!connected) runCatching { connectNow() }
@@ -143,6 +143,7 @@ private fun RemoteScreen() {
             haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
             busyKey = "POWER_ON"
             runCatching { controller.powerOn(host, mac) }
+                .onSuccess { status = "Power-on command sent" }
                 .onFailure { status = "Power on failed: ${it.message}" }
             delay(100)
             busyKey = null

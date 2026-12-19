@@ -274,35 +274,28 @@ private class AdbWifi(private val context: Context) {
     fun connect(host: String, port: Int) {
         Socket().use { socket ->
             socket.connect(InetSocketAddress(host, port), 4000)
-            socket.soTimeout = 4000
+            socket.soTimeout = 15000
             val input = socket.getInputStream()
             val output = socket.getOutputStream()
-            writePacket(output, CNXN, 0x01000000, 4096, "host::features=shell_v2,cmd\u0000".toByteArray())
-            repeat(8) {
-                val p = readPacket(input)
-                when (p.command) {
-                    AUTH -> {
-                        if (p.arg0 == AUTH_TOKEN) {
-                            val pair = AdbKeyStore.keyPair(context)
-                            val signature = Signature.getInstance("SHA1withRSA").run {
-                                initSign(pair.private); update(p.data); sign()
-                            }
-                            writePacket(output, AUTH, AUTH_SIGNATURE, 0, signature)
-                            val authReply = readPacket(input)
-                            if (authReply.command == AUTH) {
-                                writePacket(output, AUTH, AUTH_PUBLIC_KEY, 0, AdbKeyStore.publicKey(pair.public.encoded))
-                                throw IllegalStateException("Accept the ADB authorization prompt on the TV, then reconnect")
-                            }
-                            check(authReply.command == CNXN) { "ADB authentication failed" }
-                        }
+            writePacket(output, CNXN, 0x01000000, 4096, "host::features=shell_v2,cmd\\u0000".toByteArray())
+            var authStep = 0
+            for (i in 0 until 12) {
+                val packet = readPacket(input)
+                if (packet.command == CNXN) return
+                if (packet.command == AUTH && packet.arg0 == AUTH_TOKEN) {
+                    val pair = AdbKeyStore.keyPair(context)
+                    if (authStep++ == 0) {
+                        val signature = Signature.getInstance("SHA1withRSA").run { initSign(pair.private); update(packet.data); sign() }
+                        writePacket(output, AUTH, AUTH_SIGNATURE, 0, signature)
+                    } else {
+                        writePacket(output, AUTH, AUTH_PUBLIC_KEY, 0, AdbKeyStore.publicKey(pair.public.encoded))
+                        error("Accept the ADB authorization prompt on the TV, then tap Pair / Connect again")
                     }
-                    CNXN -> return
                 }
             }
             error("ADB handshake timed out")
         }
     }
-
     fun sendKey(host: String, port: Int, keyCode: Int) {
         Socket().use { socket ->
             socket.connect(InetSocketAddress(host, port), 4000)

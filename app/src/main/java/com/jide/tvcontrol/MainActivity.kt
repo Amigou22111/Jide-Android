@@ -201,7 +201,7 @@ private fun RemoteScreen() {
             Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color(0xFF0D1729), Bg))),
             contentAlignment = Alignment.Center
         ) {
-            val diameter = minOf(maxWidth * 0.68f, maxHeight * 0.56f)
+            val diameter = maxWidth * 0.68f
             val interaction = remember { MutableInteractionSource() }
             val pressed by interaction.collectIsPressedAsState()
             val scale by animateFloatAsState(if (pressed) 0.94f else 1f, label = "power-pulse")

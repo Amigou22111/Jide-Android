@@ -186,7 +186,7 @@ private fun RemoteScreen() {
                         { scope.launch { connectNow() } }, { showSetup = !showSetup })
                 }
                 item { DPad(busyKey) { send(it) } }
-                item { SideKeys { send(it) } }
+                item { SideKeys(onKey = { send(it) }, onPowerOn = { powerOnAction() }) }
                 item { MediaKeys(busyKey) { send(it) } }
                 item { NumericPad(busyKey) { send(it) } }
                 item { ColorKeys(busyKey) { send(it) } }

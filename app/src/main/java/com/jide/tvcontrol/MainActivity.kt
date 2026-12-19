@@ -2,16 +2,20 @@ package com.jide.tvcontrol
 
 import android.os.Bundle
 import androidx.activity.ComponentActivity
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
@@ -25,7 +29,6 @@ import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.delay
@@ -73,13 +76,16 @@ private fun RemoteScreen() {
     var mac by remember { mutableStateOf(prefs.getString("mac", "").orEmpty()) }
     var port by remember { mutableStateOf(prefs.getString("port", "5555").orEmpty()) }
     var connected by remember { mutableStateOf(false) }
-    var status by remember { mutableStateOf("Choose a TV or enter its address") }
+    var status by remember { mutableStateOf("Ready") }
     var scanning by remember { mutableStateOf(false) }
     var devices by remember { mutableStateOf(listOf<TvDevice>()) }
-    var showSetup by remember { mutableStateOf(true) }
-    var busyKey by remember { mutableStateOf<String?>(null) }
+    var settingsOpen by remember { mutableStateOf(false) }
+    var busyKey by remember { mutableStateOf(false) }
+    var tvState by remember { mutableStateOf(prefs.getBoolean("tvState", false)) }
     val tokenKey = "token_${brand.name}"
     val token = prefs.getString(tokenKey, "").orEmpty()
+
+    BackHandler(enabled = settingsOpen) { settingsOpen = false }
 
     DisposableEffect(controller) {
         controller.setConnectionListener { ok, message ->
@@ -93,10 +99,8 @@ private fun RemoteScreen() {
     }
 
     LaunchedEffect(scanning) {
-        if (scanning) {
-            discovery.discover().collectLatest { found ->
-                if (devices.none { it.host == found.host && it.brand == found.brand }) devices = devices + found
-            }
+        if (scanning) discovery.discover().collectLatest { found ->
+            if (devices.none { it.host == found.host && it.brand == found.brand }) devices = devices + found
         }
     }
 
@@ -115,95 +119,129 @@ private fun RemoteScreen() {
     }
 
     LaunchedEffect(Unit) {
-        if (prefs.getBoolean("autoReconnect", false) && host.isNotBlank()) connectNow()
+        if (prefs.getBoolean("autoReconnect", false) && host.isNotBlank() && brand != TvBrand.IR_ONLY) connectNow()
     }
 
-    LaunchedEffect(connected, status) {
-        val retryable = status.contains("failed", true) ||
-            status.contains("connection:", true) || status.contains("disconnected", true) || status == "Disconnected"
-        if (!connected && retryable && prefs.getBoolean("autoReconnect", false) && host.isNotBlank()) {
-            delay(2500)
-            if (!connected) runCatching { connectNow() }
-        }
-    }
-
-    fun send(key: RemoteKey) {
+    fun togglePower() {
+        if (busyKey) return
+        val targetOn = !tvState
+        tvState = targetOn
+        prefs.edit().putBoolean("tvState", targetOn).apply()
         scope.launch {
             haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-            busyKey = key.name
-            runCatching { controller.send(key) }
-                .onFailure { status = "Command failed: ${it.message}" }
-            delay(90)
-            busyKey = null
-        }
-    }
-
-    fun powerOnAction() {
-        scope.launch {
-            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-            busyKey = "POWER_ON"
-            runCatching { controller.powerOn(host, mac) }
-                .onSuccess { status = "Power-on command sent" }
-                .onFailure { status = "Power on failed: ${it.message}" }
-            delay(100)
-            busyKey = null
-        }
-    }
-
-    BoxWithConstraints(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color(0xFF0D1729), Bg)))) {
-        val landscape = maxWidth > maxHeight
-        if (landscape) {
-            Row(Modifier.fillMaxSize().padding(16.dp), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-                Column(Modifier.weight(1f).fillMaxHeight()) {
-                    Header(connected, status)
-                    DevicePanel(brand, { brand = it }, host, { host = it }, mac, { mac = it },
-                        port, { port = it }, scanning, { scanning = it }, devices,
-                        { host = it.host; brand = it.brand; port = it.port.toString() },
-                        { scope.launch { connectNow() } }, { showSetup = !showSetup })
-                    Spacer(Modifier.height(12.dp))
-                    SideKeys(onKey = { send(it) }, onPowerOn = { powerOnAction() })
-                }
-                Column(Modifier.weight(1f).fillMaxHeight(), horizontalAlignment = Alignment.CenterHorizontally) {
-                    DPad(busyKey) { send(it) }
-                    Spacer(Modifier.height(12.dp))
-                    MediaKeys(busyKey) { send(it) }
-                    Spacer(Modifier.height(12.dp))
-                    NumericPad(busyKey) { send(it) }
-                    Spacer(Modifier.height(12.dp))
-                    ColorKeys(busyKey) { send(it) }
+            busyKey = true
+            val result = runCatching {
+                if (brand == TvBrand.IR_ONLY) {
+                    controller.send(RemoteKey.POWER)
+                } else if (targetOn) {
+                    controller.powerOn(host, mac)
+                } else {
+                    controller.send(RemoteKey.POWER)
                 }
             }
-        } else {
-            LazyColumn(
-                Modifier.fillMaxSize(),
-                contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 14.dp, bottom = 28.dp),
-                verticalArrangement = Arrangement.spacedBy(14.dp)
+            result.onSuccess { status = if (targetOn) "Power on command sent" else "Power off command sent" }
+                .onFailure {
+                    status = "Power command failed: ${it.message}"
+                    tvState = !targetOn
+                    prefs.edit().putBoolean("tvState", !targetOn).apply()
+                }
+            delay(180)
+            busyKey = false
+        }
+    }
+
+    if (settingsOpen) {
+        Column(
+            Modifier.fillMaxSize().background(Bg).verticalScroll(rememberScrollState())
+                .padding(horizontal = 16.dp, vertical = 18.dp),
+            verticalArrangement = Arrangement.spacedBy(14.dp)
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                IconButton(onClick = { settingsOpen = false }) {
+                    Icon(Icons.Default.ArrowBack, "Back", tint = Color.White)
+                }
+                Text("NAMING / SETTINGS", color = Color.White, fontSize = 17.sp,
+                    fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+            }
+            Text("Connection", color = Cyan, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+            DevicePanel(
+                brand, { brand = it; prefs.edit().putString("brand", it.name).apply() },
+                host, { host = it }, mac, { mac = it }, port, { port = it },
+                scanning, { scanning = it }, devices,
+                { host = it.host; brand = it.brand; port = it.port.toString() },
+                { scope.launch { connectNow() } }, { }
+            )
+            UniversalHubScreen(
+                context = context,
+                onTv = { key -> scope.launch { runCatching { controller.send(key) }.onFailure { status = it.message ?: "Command failed" } } },
+                onPowerOn = { scope.launch { runCatching { controller.powerOn(host, mac) }.onFailure { status = it.message ?: "Power failed" } } },
+                onAc = { protocol, state ->
+                    scope.launch {
+                        runCatching { UniversalIrHub(context).sendAc(protocol, state) }
+                            .onFailure { status = "AC send failed: ${it.message}" }
+                    }
+                }
+            )
+            Text("Remote controls", color = Cyan, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+            DPad(null) { key -> scope.launch { runCatching { controller.send(key) }.onFailure { status = it.message ?: "Command failed" } } }
+            SideKeys(
+                onKey = { key -> scope.launch { runCatching { controller.send(key) }.onFailure { status = it.message ?: "Command failed" } } },
+                onPowerOn = { scope.launch { runCatching { controller.powerOn(host, mac) }.onFailure { status = it.message ?: "Power failed" } } }
+            )
+            MediaKeys(null) { key -> scope.launch { runCatching { controller.send(key) }.onFailure { status = it.message ?: "Command failed" } } }
+            NumericPad(null) { key -> scope.launch { runCatching { controller.send(key) }.onFailure { status = it.message ?: "Command failed" } } }
+            ColorKeys(null) { key -> scope.launch { runCatching { controller.send(key) }.onFailure { status = it.message ?: "Command failed" } } }
+            Text(status, color = Muted, fontSize = 11.sp)
+        }
+    } else {
+        BoxWithConstraints(
+            Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color(0xFF0D1729), Bg))),
+            contentAlignment = Alignment.Center
+        ) {
+            val diameter = minOf(maxWidth * 0.68f, maxHeight * 0.56f)
+            val interaction = remember { MutableInteractionSource() }
+            val pressed by interaction.collectIsPressedAsState()
+            val scale by animateFloatAsState(if (pressed) 0.94f else 1f, label = "power-pulse")
+            Column(
+                Modifier.fillMaxSize().padding(20.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.Center
             ) {
-                item { Header(connected, status) }
-                item {
-                    UniversalHubScreen(
-                        context = context,
-                        onTv = { key -> send(key) },
-                        onPowerOn = { powerOnAction() },
-                        onAc = { protocol, state ->
-                            scope.launch {
-                                runCatching { UniversalIrHub(context).sendAc(protocol, state) }
-                                    .onFailure { status = "AC send failed: ${it.message}" }
-                            }
-                        }
+                if (brand == TvBrand.IR_ONLY) {
+                    Text("Point at TV", color = Muted, fontSize = 11.sp, modifier = Modifier.padding(bottom = 14.dp))
+                }
+                Box(
+                    Modifier.size(diameter).scale(scale)
+                        .background(
+                            Brush.radialGradient(
+                                if (tvState) listOf(Color(0xFFFF8064), Color(0xFFE04435))
+                                else listOf(Color(0xFF55E6D2), Color(0xFF087F83))
+                            ), CircleShape
+                        )
+                        .border(2.dp, Color.White.copy(alpha = 0.16f), CircleShape)
+                        .combinedClickable(
+                            interactionSource = interaction,
+                            indication = null,
+                            onClick = { togglePower() },
+                            onLongClick = { settingsOpen = true }
+                        ),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        Icons.Default.PowerSettingsNew,
+                        contentDescription = if (tvState) "Turn TV off" else "Turn TV on",
+                        tint = Color.White,
+                        modifier = Modifier.size(diameter * 0.38f)
                     )
                 }
-                item {
-                    DevicePanel(brand, { brand = it }, host, { host = it }, mac, { mac = it },
-                        port, { port = it }, scanning, { scanning = it }, devices,
-                        { host = it.host; brand = it.brand; port = it.port.toString() },
-                        { scope.launch { connectNow() } }, { showSetup = !showSetup })
+                Spacer(Modifier.height(24.dp))
+                IconButton(
+                    onClick = { settingsOpen = true },
+                    modifier = Modifier.size(42.dp)
+                ) {
+                    Icon(Icons.Default.Settings, contentDescription = "Naming / Settings",
+                        tint = Muted, modifier = Modifier.size(21.dp))
                 }
-                item { DPad(busyKey) { send(it) } }
-                item { SideKeys(onKey = { send(it) }, onPowerOn = { powerOnAction() }) }
-                item { MediaKeys(busyKey) { send(it) } }
-                item { NumericPad(busyKey) { send(it) } }
-                item { ColorKeys(busyKey) { send(it) } }
             }
         }
     }
